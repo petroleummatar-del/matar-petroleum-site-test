@@ -1,12 +1,12 @@
 {
   "id": "/club/install/member/",
-  "name": "MATAR CLUB – برنامج الزبائن والموظفين",
+  "name": "MATAR CLUB – واجهة الزبون",
   "short_name": "MATAR CLUB",
-  "description": "برنامج الولاء MATAR CLUB للزبائن والموظفين",
+  "description": "تطبيق MATAR CLUB للزبون: حسابي ونقاطي ومكافآتي",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "/club/v16/?source=installed",
-  "scope": "/club/",
+  "start_url": "/club/customer/?source=installed",
+  "scope": "/club/customer/",
   "display": "standalone",
   "display_override": [
     "standalone"
