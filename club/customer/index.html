@@ -1,0 +1,78 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#081832"><meta name="description" content="MATAR CLUB - حساب الزبون">
+<title>MATAR CLUB | حساب الزبون</title>
+<link rel="icon" type="image/svg+xml" href="../install/icons/club.svg">
+<link rel="manifest" href="../install/member/manifest.json">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#081832;color:#fff;font-family:system-ui,Tahoma,Arial,sans-serif}
+#core{width:100%;height:100vh;height:100dvh;min-height:100vh;border:0;display:block;opacity:0;transition:opacity .12s linear}
+#loading{position:fixed;z-index:5;inset:0;background:linear-gradient(140deg,#081832,#21135e);display:grid;place-items:center;text-align:center;padding:24px}
+#loading.hidden{display:none}
+#loading h1{font-size:1.9rem;letter-spacing:1px}
+#loading p{color:#d0dafa}
+#fallback{display:none;color:#fff}
+#fallback a{color:#dfcbff}
+</style></head><body>
+<div id="loading" role="status" aria-live="polite"><div><h1>MATAR CLUB</h1><p>جاري فتح حساب الزبون…</p><p id="fallback">إذا لم تفتح الصفحة، <a href="../v16/">اضغط هنا</a>.</p></div></div>
+<iframe id="core" src="../v16/" title="MATAR CLUB - حساب الزبون" loading="eager" allow="clipboard-write"></iframe>
+<script>
+(()=>{
+"use strict";
+const mode="customer";
+const frame=document.getElementById("core");
+const loading=document.getElementById("loading");
+const fallback=document.getElementById("fallback");
+let modeOpened=false, observer=null, ready=false;
+const normalize=s=>String(s||"").replace(/\s+/g," ").trim();
+const labels={customer:"واجهة الزبون",worker:"واجهة الموظف"};
+const getDoc=()=>{try{return frame.contentDocument}catch(_){return null}};
+function buttons(doc){
+ return Array.from(doc.querySelectorAll("button,[role=tab],[role=button],a,input[type=button]"));
+}
+function isLabel(el,s){const t=normalize(el.textContent||el.value);return t===s||t.replace(/^[^\p{L}]+/u,"").trim()===s}
+function hide(el){
+ if(!el)return;
+ if(el.style.display!=="none")el.style.setProperty("display","none","important");
+ el.setAttribute("aria-hidden","true");
+ el.tabIndex=-1;
+}
+function filter(){
+ const doc=getDoc();if(!doc)return;
+ const all=buttons(doc);
+ const cust=all.find(x=>isLabel(x,labels.customer));
+ const work=all.find(x=>isLabel(x,labels.worker));
+ const chosen=mode==="customer"?cust:work;
+ if(!modeOpened && chosen){
+   modeOpened=true;
+   try{chosen.click()}catch(e){}
+ }
+ for(const el of all){
+   if(isLabel(el,labels.customer)||isLabel(el,labels.worker)||
+      isLabel(el,"دخول الإدارة بالبريد الإلكتروني")||
+      isLabel(el,"دخول الإدارة")){
+     hide(el);
+   }
+ }
+ if(!ready && modeOpened){
+  ready=true;
+  frame.style.opacity="1";
+  loading.classList.add("hidden");
+ }
+}
+frame.addEventListener("load",()=>{
+ if(observer)observer.disconnect();
+ modeOpened=false;ready=false;
+ const doc=getDoc();
+ if(!doc){fallback.style.display="block";return}
+ filter();
+ observer=new MutationObserver(()=>filter());
+ observer.observe(doc.documentElement,{subtree:true,childList:true});
+});
+setTimeout(()=>{
+ if(!ready){fallback.style.display="block";}
+},6500);
+if("serviceWorker" in navigator)navigator.serviceWorker.register("/club/sw.js",{scope:"/club/"}).catch(()=>{});
+})();
+</script></body></html>
