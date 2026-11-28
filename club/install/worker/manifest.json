@@ -1,0 +1,33 @@
+{
+  "id": "/club/install/worker/",
+  "name": "MATAR STAFF - تطبيق الموظف",
+  "short_name": "MATAR STAFF",
+  "description": "واجهة MATAR CLUB للموظفين عبر PIN فقط",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/club/worker/?source=installed",
+  "scope": "/club/worker/",
+  "display": "standalone",
+  "background_color": "#091733",
+  "theme_color": "#112751",
+  "icons": [
+    {
+      "src": "/club/install/icons/club.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/club/install/icons/club.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/club/install/icons/club.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
