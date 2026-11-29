@@ -13,9 +13,13 @@ body{margin:0;background:#081832;color:#fff;font-family:system-ui,Tahoma,Arial,s
 #loading h1{font-size:1.9rem;letter-spacing:1px}
 #loading p{color:#d0dafa}
 #fallback{display:none;color:#fff}
+#forgotShortcut{position:fixed;z-index:10;bottom:84px;left:12px;background:#102956ee;border:1px solid #8069cc;border-radius:999px;color:#fff;padding:10px 14px;font-size:13px;font-weight:700;text-decoration:none;box-shadow:0 8px 22px #0005;direction:rtl}
+#forgotShortcut:focus-visible{outline:3px solid #c4aaff}
+
 #fallback a{color:#dfcbff}
 </style></head><body>
 <div id="loading" role="status" aria-live="polite"><div><h1>MATAR CLUB</h1><p>جاري فتح حساب الزبون…</p><p id="fallback">إذا لم تفتح الصفحة، <a href="#" onclick="location.reload();return false">أعد تحميلها</a>.</p></div></div>
+<a id="forgotShortcut" href="../reset/" aria-label="استعادة كلمة سر الزبون">نسيت كلمة السر؟</a>
 <iframe id="core" src="../v16/" title="MATAR CLUB - حساب الزبون" loading="eager" allow="clipboard-write"></iframe>
 <script>
 (()=>{
