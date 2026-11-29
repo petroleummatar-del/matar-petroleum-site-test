@@ -15,7 +15,8 @@ a{color:#d5baff}.footer{text-align:center;margin-top:25px;font-size:.85rem}
 </style></head><body>
 <main>
 <h1>MATAR <span>CLUB</span></h1>
-<p>إعادة تعيين كلمة سر حسابك. اطلب رمز الاستعادة من إدارة المحطة بعد التأكد من هويتك. الرمز المؤقت صالح <b>10 دقائق</b> ولمرة واحدة.</p>
+<p>نسيت كلمة السر؟ أدخل رقمك المسجّل واطلب رمز تحقق على واتساب. الرمز صالح <b>10 دقائق</b> ولمرة واحدة.</p>
+<section id="requestBox" style="margin:20px 0;padding:17px;border:1px solid #5670ab;border-radius:14px;background:#0b2045"><label>رقم هاتفك المسجّل<input id="requestPhone" type="tel" dir="ltr" inputmode="tel" autocomplete="tel" placeholder="03 123 456"></label><button id="requestWhatsapp" type="button">إرسال رمز الاستعادة على واتساب</button><p id="requestStatus" role="status" aria-live="polite"></p><p style="font-size:.82rem">إذا ما وصل الرمز، تأكد إن رقمك عليه واتساب. وفيك تستعمل رمز يدوي من إدارة المحطة بالحالات الاستثنائية.</p></section>
 <form id="resetForm">
 <label>رقم هاتفك المسجّل
 <input id="phone" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="03 123 456" required></label>
@@ -41,6 +42,31 @@ function normalizePhone(raw){
  if(n.startsWith('0'))n=n.slice(1);
  return /^[0-9]{7,8}$/.test(n)?'+961'+n:null;
 }
+$('requestWhatsapp').addEventListener('click',async()=>{
+ const phone=normalizePhone($('requestPhone').value);
+ if(!phone){$('requestStatus').textContent='أدخل رقم هاتف لبناني صحيح.';return}
+ const button=$('requestWhatsapp');button.disabled=true;$('requestStatus').textContent='جاري إرسال رمز الاستعادة...';
+ try{
+  const response=await fetch(URL_SUPA+'/functions/v1/matar-customer-whatsapp-reset',{
+   method:'POST',
+   headers:{'Content-Type':'application/json','apikey':API_KEY},
+   body:JSON.stringify({phone}),cache:'no-store'
+  });
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok){
+   const codes={
+    whatsapp_not_configured:'خدمة واتساب التلقائية قيد الإعداد. حالياً اطلب رمزاً من إدارة المحطة.',
+    whatsapp_delivery_unavailable:'تعذّر إرسال الرسالة عبر واتساب. حاول لاحقاً أو تواصل مع إدارة المحطة.',
+    daily_limit:'وصلت للحدّ اليومي لطلبات الاستعادة. حاول غداً أو تواصل مع الإدارة.',
+    please_wait:'انتظر 90 ثانية قبل إرسال رمز آخر.'
+   };
+   throw Error(codes[result?.error]||'تعذّر إرسال الرمز. حاول مجدداً أو راجع إدارة المحطة.');
+  }
+  $('phone').value=phone;
+  $('requestStatus').textContent='إذا رقمك مسجّل ومفعّل في MATAR CLUB، رح يوصلك رمز على واتساب. أدخله بالخانة تحت.';
+ }catch(error){$('requestStatus').textContent=error?.message||'تعذّر الاتصال بالخدمة.'}
+ finally{button.disabled=false}
+});
 $('resetForm').addEventListener('submit',async event=>{
  event.preventDefault();
  const phone=normalizePhone($('phone').value);
