@@ -104,7 +104,21 @@
  </div>
  <div class="settings-pane hidden" data-settings-pane="workers"><section class="panel" id="workerManagement"><h2>إدارة العمال — PIN</h2><p class="notice">للمالك فقط. إضافة عامل، تغيير المحطة، إعادة تعيين PIN، وإيقاف أو تفعيل العامل. عند تعديل العامل تُلغى جلسات دخوله السابقة.</p><div class="actions"><button id="workerRefresh">↻ تحديث العمال</button><button class="primary" id="workerAddToggle">+ إضافة عامل</button></div><p id="workerStatus" class="notice"></p><div id="workerEditor" class="hidden approval"><h3 id="workerEditorTitle">إضافة عامل</h3><form id="workerForm"><label>اسم العامل<input id="workerName" maxlength="120" required placeholder="الاسم الكامل"></label><label>المحطة<select id="workerBranch" required><option value="">اختار المحطة</option><option value="5bfce506-5ee3-4656-af6b-0ff8695e678c">المحطة الكبيرة</option><option value="3f1333b4-e147-4144-aff4-fe1122d6d4dc">المحطة الصغيرة</option></select></label><label>رقم PIN (6–8 أرقام)<input id="workerPin" type="password" inputmode="numeric" pattern="[0-9]{6,8}" autocomplete="new-password" placeholder="اتركه فارغاً عند التعديل للإبقاء عليه"></label><label id="workerActiveWrap" class="hidden">حالة العامل<select id="workerActive"><option value="true">نشط</option><option value="false">موقوف</option></select></label><div class="actions"><button class="primary" id="workerSave" type="submit">حفظ العامل</button><button type="button" id="workerCancel">إلغاء</button></div></form></div><div id="workerResults"></div></section></div>
 </section>
-<section class="panel"><h2>طلبات التعبئة المعلّقة</h2><p class="notice">الطلبات المعلّقة لا تضيف نقاطاً قبل موافقتك.</p><button id="refreshApprovals">↻ تحديث الطلبات</button><p id="approvalStatus" class="notice"></p><div id="approvals"></div></section><section class="panel"><h2>إدارة الزبائن والنقاط — ربط مصحّح</h2><p class="notice">للمالك فقط · التعديل والإلغاء فعليان ويُسجّلان مع السبب. يمكن للمالك إيقاف الحساب وإعادة تفعيله مع توثيق السبب. لا يوجد حذف نهائي.</p><div class="actions"><input id="memberSearch" placeholder="اسم الزبون أو رقم الهاتف" style="flex:1;min-width:190px"><button id="findMembers">بحث</button></div><p id="manageStatus" class="notice"></p><div id="memberResults"></div><div id="selectedMember" class="hidden"><h3 id="memberTitle"></h3><div class="actions"><button id="suspendMember">إيقاف / إعادة تفعيل الزبون</button><button id="adjustMember">إضافة أو خصم نقاط</button><button id="showMemberEvents">عرض عمليات الزبون</button></div></div>
+<section class="panel"><h2>طلبات التعبئة المعلّقة</h2><p class="notice">الطلبات المعلّقة لا تضيف نقاطاً قبل موافقتك.</p><button id="refreshApprovals">↻ تحديث الطلبات</button><p id="approvalStatus" class="notice"></p><div id="approvals"></div></section><section class="panel"><h2>إدارة الزبائن والنقاط — ربط مصحّح</h2><p class="notice">للمالك فقط · التعديل والإلغاء فعليان ويُسجّلان مع السبب. يمكن للمالك إيقاف الحساب وإعادة تفعيله مع توثيق السبب. لا يوجد حذف نهائي.</p><div class="actions"><input id="memberSearch" placeholder="اسم الزبون أو رقم الهاتف" style="flex:1;min-width:190px"><button id="findMembers">بحث</button></div><p id="manageStatus" class="notice"></p><div id="memberResults"></div><div id="selectedMember" class="hidden"><h3 id="memberTitle"></h3><div class="actions"><button id="suspendMember">إيقاف / إعادة تفعيل الزبون</button><button id="adjustMember">إضافة أو خصم نقاط</button><button id="showMemberEvents">عرض عمليات الزبون</button><button id="resetCustomerPassword" type="button" class="primary">🔐 إعادة تعيين كلمة سر الزبون</button></div></div>
+<div class="mcp-form hidden" id="mcpResetPasswordBox">
+<h3>🔐 إصدار رمز لاستعادة كلمة سر الزبون</h3>
+<p id="mcpResetMemberInfo" class="notice"></p>
+<p class="notice">لا يمكن عرض كلمة السر القديمة. تحقّق من هوية الزبون شخصياً أو بإجراء موثوق قبل إصدار رمز الاستعادة. الزبون يختار كلمة سر جديدة بنفسه، والرمز صالح 10 دقائق فقط.</p>
+<label style="display:flex;align-items:start;gap:10px;margin:16px 0"><input id="mcpResetVerified" type="checkbox" style="width:20px;height:20px;flex:none;margin-top:4px"> <span>تأكدت من هوية صاحب رقم الهاتف وأوافق على إصدار رمز إعادة التعيين.</span></label>
+<div class="actions"><button id="mcpResetIssue" class="primary" type="button">إصدار رمز استعادة جديد</button><button id="mcpResetCancel" type="button">إغلاق</button></div>
+<p id="mcpResetStatus" role="status" class="notice" aria-live="polite"></p>
+<div id="mcpResetSecretBox" class="hidden" style="border:1px solid #6174a8;border-radius:14px;padding:15px;margin-top:12px">
+<p class="notice">أعطِ الرمز للزبون الذي تحقّقت من هويته فقط، ولا تنشره. رمز جديد يلغي الرمز السابق.</p>
+<div id="mcpResetSecretCode" style="direction:ltr;text-align:center;letter-spacing:3px;word-break:break-all;font-size:1.5rem;font-weight:900;margin:12px 0"></div>
+<div class="actions"><button id="mcpResetCopy" type="button">نسخ الرمز</button><a href="../reset/" target="_blank" rel="noopener noreferrer" style="padding:12px;color:#d6cbff">فتح صفحة تغيير كلمة السر للزبون</a></div>
+<p class="notice">ينتهي الرمز بعد 10 دقائق أو عند استخدامه مرة واحدة. لا تتغيّر كلمة السر إلا لما الزبون يستعمل الرمز ويختار كلمة جديدة.</p>
+</div>
+</div>
 <div id="mcpAdjustBox" class="mcp-form hidden">
 <h3>✍️ تعديل نقاط الزبون المختار</h3>
 <p class="notice">التعديل يتم فوراً في حساب الزبون ويُسجَّل بسجل تدقيق المالك. لا تستخدم هذه الصفحة لتسجيل تعبئة بنزين.</p>
@@ -141,7 +155,7 @@ const $=id=>document.getElementById(id);let client,snapshot=null,owner=false;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>Number(v||0).toLocaleString('en-US',{maximumFractionDigits:2});
 const metrics=[['الزبائن النشطون','active_members'],['زبائن جدد اليوم','new_members_today'],['عمليات الوقود اليوم','fuel_transactions_today'],['ليترات الوقود اليوم','fuel_liters_today'],['النقاط المكتسبة اليوم','points_earned_today'],['النقاط المكتسبة إجمالاً','points_earned_total'],['النقاط المستبدلة إجمالاً','points_redeemed_total'],['رصيد النقاط الإجمالي','points_balance_total'],['طلبات موافقة معلّقة','pending_approvals']];
-function view(yes){owner=yes;$('loginPanel').classList.toggle('hidden',yes);$('dashboard').classList.toggle('hidden',!yes);$('logout').classList.toggle('hidden',!yes);$('settingsToggle').classList.toggle('hidden',!yes);if(!yes){$('systemSettingsPanel').classList.add('hidden');$('settingsToggle').setAttribute('aria-expanded','false');$('settingsToggle').textContent='⚙️ إعدادات النظام';}}
+function view(yes){owner=yes;$('loginPanel').classList.toggle('hidden',yes);$('dashboard').classList.toggle('hidden',!yes);$('logout').classList.toggle('hidden',!yes);$('settingsToggle').classList.toggle('hidden',!yes);if(!yes){clearCustomerPasswordReset();$('systemSettingsPanel').classList.add('hidden');$('settingsToggle').setAttribute('aria-expanded','false');$('settingsToggle').textContent='⚙️ إعدادات النظام';}}
 async function verify(){const {data:{session}}=await client.auth.getSession();if(!session){view(false);return}const {data,error}=await client.rpc('matar_owner_dashboard');if(error){view(false);$('loginStatus').textContent='تعذّر فتح لوحة المالك: '+error.message;return}view(true);render(data);await loadApprovals();await Promise.all([findMembers(),loadEvents(),loadAudit(),loadWorkers()])}
 function render(data){if(!data||!Array.isArray(data.branches)){throw Error('البيانات غير مكتملة')}snapshot=data;$('cards').innerHTML=metrics.map(([label,key])=>`<div class="metric"><small>${esc(label)}</small><strong>${num(data[key])}</strong></div>`).join('');$('branches').innerHTML='<table><thead><tr><th>المحطة</th><th>عمليات اليوم</th><th>ليترات الوقود اليوم</th><th>نقاط اليوم</th><th>النقاط الإجمالية</th></tr></thead><tbody>'+data.branches.map(b=>`<tr><td>${esc(b.name)}</td><td>${num(b.transactions_today)}</td><td>${num(b.fuel_liters_today)}</td><td>${num(b.points_today)}</td><td>${num(b.points_total)}</td></tr>`).join('')+'</tbody></table>';$('status').textContent='آخر تحديث: '+new Date().toLocaleString('ar-LB',{timeZone:'Asia/Beirut'})}
 async function refresh(){if(!owner)return;$('status').textContent='جاري تحديث البيانات…';const {data,error}=await client.rpc('matar_owner_dashboard');if(error){$('status').textContent='خطأ: '+error.message;return}try{render(data)}catch(e){$('status').textContent=e.message}}
@@ -152,7 +166,7 @@ let selected=null;let reversedIds=new Set();
 const showError=(id,error)=>{$(id).textContent='خطأ: '+(error?.message||String(error))};
 async function findMembers(){if(!owner)return;const {data,error}=await client.rpc('matar_owner_list_members',{p_search:$('memberSearch').value.trim(),p_limit:30});if(error)return showError('manageStatus',error);const rows=Array.isArray(data)?data:[];$('manageStatus').textContent=`${rows.length} زبون`; $('memberResults').innerHTML=rows.map(m=>`<article class="approval"><strong>${esc(m.full_name)}</strong> · ${esc(m.phone_e164)} · ${esc(m.status)} · ${num(m.points_balance)} نقطة <button data-member="${esc(m.member_id)}">اختيار</button></article>`).join('');window.ownerMemberRows=rows;}
 $('findMembers').onclick=findMembers;
-$('memberResults').onclick=e=>{const b=e.target.closest('[data-member]');if(!b)return;selected=(window.ownerMemberRows||[]).find(m=>m.member_id===b.dataset.member);if(!selected)return;$('selectedMember').classList.remove('hidden');$('memberTitle').textContent=`${selected.full_name} | ${selected.points_balance} نقطة | ${selected.status}`;};
+$('memberResults').onclick=e=>{const b=e.target.closest('[data-member]');if(!b)return;selected=(window.ownerMemberRows||[]).find(m=>m.member_id===b.dataset.member);if(!selected)return;clearCustomerPasswordReset();$('selectedMember').classList.remove('hidden');$('memberTitle').textContent=`${selected.full_name} | ${selected.points_balance} نقطة | ${selected.status}`;};
 async function afterChange(){await Promise.all([findMembers(),loadEvents(selected?.member_id||null),loadAudit(),refresh()]);}
 $('suspendMember').onclick=async()=>{
   if(!selected)return;
@@ -452,5 +466,63 @@ $('mcpReportCsv').onclick=()=>{
  const data=[keys.join(','),...rows.map(r=>keys.map(k=>quote(r[k])).join(','))].join('\r\n');
  const blob=new Blob(['\ufeff'+data],{type:'text/csv;charset=utf-8'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='MATAR_CLUB_'+mcpLastReport.from+'_'+mcpLastReport.to+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+};
+
+/* Owner-only customer password recovery; no current password is ever exposed. */
+let mcpResetSecret='';
+function clearCustomerPasswordReset(){
+ mcpResetSecret='';
+ const box=$('mcpResetPasswordBox');if(box)box.classList.add('hidden');
+ const code=$('mcpResetSecretCode');if(code)code.textContent='';
+ const codeBox=$('mcpResetSecretBox');if(codeBox)codeBox.classList.add('hidden');
+ const checkbox=$('mcpResetVerified');if(checkbox)checkbox.checked=false;
+ const status=$('mcpResetStatus');if(status)status.textContent='';
+}
+$('resetCustomerPassword').onclick=()=>{
+ clearCustomerPasswordReset();
+ if(!owner||!selected)return;
+ $('mcpResetPasswordBox').classList.remove('hidden');
+ $('mcpResetMemberInfo').textContent='الزبون: '+selected.full_name+' | الرقم: '+selected.phone_e164;
+ if(selected.status!=='active')$('mcpResetStatus').textContent='حساب الزبون موقوف. فعّله أولاً.';
+ $('mcpResetPasswordBox').scrollIntoView({behavior:'smooth',block:'start'});
+};
+$('mcpResetCancel').onclick=clearCustomerPasswordReset;
+$('mcpResetIssue').onclick=async()=>{
+ if(!owner||!selected)return;
+ if(selected.status!=='active')return $('mcpResetStatus').textContent='الزبون غير نشط. فعّل عضويته أولاً.';
+ if(!$('mcpResetVerified').checked)return $('mcpResetStatus').textContent='لازم تتحقق من هوية الزبون أولاً.';
+ const phone=selected.phone_e164,customer=selected.full_name,memberId=selected.member_id;
+ if(!/^\+961[0-9]{7,8}$/.test(phone))return $('mcpResetStatus').textContent='رقم هاتف الزبون غير صالح.';
+ if(!confirm('تأكيد إصدار رمز استعادة لكلمة سر '+customer+' ('+phone+') بعد التحقق من هويته؟'))return;
+ const button=$('mcpResetIssue');button.disabled=true;
+ $('mcpResetStatus').textContent='جارٍ إصدار رمز مؤقت...';
+ $('mcpResetSecretBox').classList.add('hidden');$('mcpResetSecretCode').textContent='';mcpResetSecret='';
+ try{
+  const {data:{session},error:sessionError}=await client.auth.getSession();
+  if(sessionError||!session?.access_token)throw Error('جلسة المالك انتهت. سجّل الدخول مجدداً.');
+  const response=await fetch(URL_SUPA+'/functions/v1/matar-customer-password-reset',{
+   method:'POST',
+   headers:{'Content-Type':'application/json','apikey':KEY,'Authorization':'Bearer '+session.access_token},
+   body:JSON.stringify({action:'issue',phone,identityVerified:true}),cache:'no-store'
+  });
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok||result?.ok!==true||! /^[A-F0-9]{12}$/.test(result?.code||'')){
+   if(response.status===429)throw Error('سبق إصدار رمز. جرّب بعد دقيقة.');
+   if(response.status===404)throw Error('حساب الزبون غير مربوط بتسجيل دخول. استخدم تفعيل العضوية أولاً.');
+   if(response.status===401||response.status===403)throw Error('جلسة المالك انتهت أو الصلاحية غير كافية.');
+   throw Error('تعذّر إصدار الرمز. راجع الاتصال وحاول مجدداً.');
+  }
+  if(!owner||selected?.member_id!==memberId)return;
+  mcpResetSecret=result.code;
+  $('mcpResetSecretCode').textContent=result.code;
+  $('mcpResetSecretBox').classList.remove('hidden');
+  $('mcpResetStatus').textContent='تم إصدار الرمز المؤقت للزبون '+customer+'. صالح 10 دقائق.';
+ }catch(error){$('mcpResetStatus').textContent=error?.message||'حدث خطأ عند إصدار الرمز.'}
+ finally{button.disabled=false}
+};
+$('mcpResetCopy').onclick=async()=>{
+ if(!mcpResetSecret)return;
+ try{await navigator.clipboard.writeText(mcpResetSecret);$('mcpResetStatus').textContent='تم نسخ الرمز. أعطه للزبون بعد التحقق من هويته.'}
+ catch(_){$('mcpResetStatus').textContent='تعذّر النسخ تلقائياً. انسخ الرمز المعروض يدوياً.'}
 };
 </script></body></html>
