@@ -36,7 +36,7 @@ function makeReport(r,logo){
  const bar=(label,x,y,w)=>{rect(x,y,w,27,navy,null);txt(label,x+w/2,y+14,18,true,'#fff','center')};
  rect(7,7,W-14,H-14,'#fff',navy,3);
  if(logo){const scale=Math.min(185/logo.width,140/logo.height);const w=logo.width*scale,h=logo.height*scale;ctx.drawImage(logo,20+(185-w)/2,18+(140-h)/2,w,h)}else{txt('MATAR',112,74,33,true,navy,'center','ltr');txt('petroleum',112,106,17,true,navy,'center','ltr')}
- txt('محطة مطر للمحروقات',520,43,38,true,navy,'center');txt('زحلة - أوتستراد',520,78,21,true,navy,'center');txt('70 482824',520,109,29,true,navy,'center','ltr');txt('Matarpetrol.nabih@matarpetroleum.com',520,140,15,false,navy,'center','ltr');
+ txt('محطة مطر للمحروقات',520,43,38,true,navy,'center');txt('زحلة - أوتستراد',520,78,21,true,navy,'center');txt('70 482824',520,109,29,true,navy,'center','ltr');txt('Petroleum.matar@gmail.com',520,140,15,false,navy,'center','ltr');
  rect(807,22,200,123,'#fff',navy,2);txt('تقرير فحص السيارة',907,51,22,true,navy,'center');txt('MATAR AUTO CHECK',907,78,13,true,navy,'center','ltr');txt('فحص وقائي للسيارة',907,105,17,true,navy,'center');txt(r.demo?'نموذج تجريبي':'تقرير إلكتروني',907,128,15,false,navy,'center');
  let y=163;
  for(const fr of frows){fr.cells.forEach((cell,i)=>{let x=R-(i+1)*CW/3;rect(x,y,CW/3,fr.h);txt(cell.label+' :',x+CW/3-7,y+12,14,true);lines(cell.lines,x+CW/3-7,y+33,17,true)});y+=fr.h}
