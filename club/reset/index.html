@@ -21,10 +21,10 @@ a{color:#d5baff}.footer{text-align:center;margin-top:25px;font-size:.85rem}
 <input id="phone" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="03 123 456" required></label>
 <label>رمز الاستعادة (12 خانة)
 <input id="code" type="text" maxlength="12" minlength="12" autocapitalize="characters" autocomplete="one-time-code" dir="ltr" placeholder="XXXXXXXXXXXX" required></label>
-<label>كلمة سر جديدة (10 خانات على الأقل)
-<input id="password" type="password" minlength="10" maxlength="128" autocomplete="new-password" dir="ltr" required></label>
+<label>كلمة سر جديدة (6 أرقام)
+<input id="password" type="password" minlength="6" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" autocomplete="new-password" dir="ltr" required></label>
 <label>تأكيد كلمة السر الجديدة
-<input id="confirm" type="password" minlength="10" maxlength="128" autocomplete="new-password" dir="ltr" required></label>
+<input id="confirm" type="password" minlength="6" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" autocomplete="new-password" dir="ltr" required></label>
 <button type="submit" id="submit">تغيير كلمة السر</button>
 <p id="status" role="status" aria-live="polite"></p>
 </form>
@@ -48,7 +48,7 @@ $('resetForm').addEventListener('submit',async event=>{
  const password=$('password').value,confirmed=$('confirm').value;
  if(!phone){$('status').textContent='رقم الهاتف اللبناني غير صحيح.';return}
  if(!/^[A-F0-9]{12}$/.test(code)){$('status').textContent='رمز الاستعادة لازم يكون 12 خانة من A–F والأرقام.';return}
- if(password.length<10||password.length>128){$('status').textContent='كلمة السر لازم تكون 10 خانات على الأقل.';return}
+ if(!/^[0-9]{6}$/.test(password)){$('status').textContent='كلمة السر لازم تكون 6 أرقام بالضبط.';return}
  if(password!==confirmed){$('status').textContent='تأكيد كلمة السر غير مطابق.';return}
  const button=$('submit');button.disabled=true;$('status').textContent='جاري تحديث كلمة السر...';
  try{
