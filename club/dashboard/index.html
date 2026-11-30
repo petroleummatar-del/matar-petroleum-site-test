@@ -115,7 +115,8 @@
 <div id="mcpResetSecretBox" class="hidden" style="border:1px solid #6174a8;border-radius:14px;padding:15px;margin-top:12px">
 <p class="notice">أعطِ الرمز للزبون الذي تحقّقت من هويته فقط، ولا تنشره. رمز جديد يلغي الرمز السابق.</p>
 <div id="mcpResetSecretCode" style="direction:ltr;text-align:center;letter-spacing:3px;word-break:break-all;font-size:1.5rem;font-weight:900;margin:12px 0"></div>
-<div class="actions"><button id="mcpResetCopy" type="button">نسخ الرمز</button><a href="../reset/" target="_blank" rel="noopener noreferrer" style="padding:12px;color:#d6cbff">فتح صفحة تغيير كلمة السر للزبون</a></div>
+<div class="actions"><button id="mcpResetCopy" type="button">نسخ الرمز</button><button id="mcpResetCopyMessage" type="button">نسخ رسالة واتساب كاملة</button><button id="mcpResetOpenChat" type="button">فتح واتساب الزبون</button><a href="../reset/" target="_blank" rel="noopener noreferrer" style="padding:12px;color:#d6cbff">فتح صفحة تغيير كلمة السر للزبون</a></div>
+<p class="notice">لتسليم الرمز: اضغط «نسخ رسالة واتساب كاملة»، ثم «فتح واتساب الزبون»، والصق الرسالة في المحادثة بعد التحقق من هويته. الرمز لا يُوضع في رابط واتساب نفسه.</p>
 <p class="notice">ينتهي الرمز بعد 10 دقائق أو عند استخدامه مرة واحدة. لا تتغيّر كلمة السر إلا لما الزبون يستعمل الرمز ويختار كلمة جديدة.</p>
 </div>
 </div>
@@ -469,9 +470,9 @@ $('mcpReportCsv').onclick=()=>{
 };
 
 /* Owner-only customer password recovery; no current password is ever exposed. */
-let mcpResetSecret='';
+let mcpResetSecret='',mcpResetPhone='',mcpResetIssuedAt=0;
 function clearCustomerPasswordReset(){
- mcpResetSecret='';
+ mcpResetSecret='';mcpResetPhone='';mcpResetIssuedAt=0;
  const box=$('mcpResetPasswordBox');if(box)box.classList.add('hidden');
  const code=$('mcpResetSecretCode');if(code)code.textContent='';
  const codeBox=$('mcpResetSecretBox');if(codeBox)codeBox.classList.add('hidden');
@@ -496,7 +497,7 @@ $('mcpResetIssue').onclick=async()=>{
  if(!confirm('تأكيد إصدار رمز استعادة لكلمة سر '+customer+' ('+phone+') بعد التحقق من هويته؟'))return;
  const button=$('mcpResetIssue');button.disabled=true;
  $('mcpResetStatus').textContent='جارٍ إصدار رمز مؤقت...';
- $('mcpResetSecretBox').classList.add('hidden');$('mcpResetSecretCode').textContent='';mcpResetSecret='';
+ $('mcpResetSecretBox').classList.add('hidden');$('mcpResetSecretCode').textContent='';mcpResetSecret='';mcpResetPhone='';mcpResetIssuedAt=0;
  try{
   const {data:{session},error:sessionError}=await client.auth.getSession();
   if(sessionError||!session?.access_token)throw Error('جلسة المالك انتهت. سجّل الدخول مجدداً.');
@@ -513,15 +514,36 @@ $('mcpResetIssue').onclick=async()=>{
    throw Error('تعذّر إصدار الرمز. راجع الاتصال وحاول مجدداً.');
   }
   if(!owner||selected?.member_id!==memberId)return;
-  mcpResetSecret=result.code;
+  mcpResetSecret=result.code;mcpResetPhone=phone;mcpResetIssuedAt=Date.now();
   $('mcpResetSecretCode').textContent=result.code;
   $('mcpResetSecretBox').classList.remove('hidden');
   $('mcpResetStatus').textContent='تم إصدار الرمز المؤقت للزبون '+customer+'. صالح 10 دقائق.';
  }catch(error){$('mcpResetStatus').textContent=error?.message||'حدث خطأ عند إصدار الرمز.'}
  finally{button.disabled=false}
 };
+function mcpResetValid(){
+ if(!owner||!selected||!mcpResetSecret||!mcpResetPhone||selected.phone_e164!==mcpResetPhone)return false;
+ if(!mcpResetIssuedAt||Date.now()-mcpResetIssuedAt>=10*60*1000){
+  $('mcpResetStatus').textContent='انتهت صلاحية الرمز. أصدر رمزاً جديداً بعد التحقّق من هوية الزبون.';
+  return false;
+ }
+ return true;
+}
+$('mcpResetCopyMessage').onclick=async()=>{
+ if(!mcpResetValid())return;
+ const message='أهلاً في MATAR CLUB.\nرمز استعادة كلمة السر: '+mcpResetSecret+'\nالرمز صالح 10 دقائق ولمرّة واحدة.\nافتح رابط تغيير كلمة السر:\nhttps://qr.matarpetroleumlb.com/club/reset/\nإذا ما طلبت الرمز، تجاهل الرسالة.';
+ try{
+  await navigator.clipboard.writeText(message);
+  $('mcpResetStatus').textContent='نسخت رسالة واتساب. افتح محادثة الزبون والصق الرسالة ثم اضغط إرسال بنفسك.';
+ }catch(_){$('mcpResetStatus').textContent='تعذّر نسخ الرسالة. انسخ الرمز المعروض وابعته للزبون بعد التحقّق من هويته.';}
+};
+$('mcpResetOpenChat').onclick=()=>{
+ if(!mcpResetValid())return;
+ window.open('https://wa.me/'+mcpResetPhone.replace(/[^0-9]/g,''),'_blank','noopener,noreferrer');
+ $('mcpResetStatus').textContent='فتحت محادثة الزبون. الصق الرسالة اللي نسختها واضغط إرسال يدوياً.';
+};
 $('mcpResetCopy').onclick=async()=>{
- if(!mcpResetSecret)return;
+ if(!mcpResetValid())return;
  try{await navigator.clipboard.writeText(mcpResetSecret);$('mcpResetStatus').textContent='تم نسخ الرمز. أعطه للزبون بعد التحقق من هويته.'}
  catch(_){$('mcpResetStatus').textContent='تعذّر النسخ تلقائياً. انسخ الرمز المعروض يدوياً.'}
 };
