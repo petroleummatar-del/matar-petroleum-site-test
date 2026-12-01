@@ -21,6 +21,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.net.Uri;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
@@ -67,7 +68,9 @@ public class MainActivity extends Activity {
   super.onCreate(b);
   LinearLayout l=new LinearLayout(this);l.setOrientation(1);l.setPadding(30,55,30,40);l.setBackgroundColor(Color.rgb(7,23,49));
   TextView title=label("MATAR STAFF — حضور العمال",23);l.addView(title);
-  l.addView(label("سجّل حضورك بالبصمة من صفحة MATAR ATTENDANCE، وبعدين اضغط «ربط تطبيق Android» وانسخ رمز الربط لمرة واحدة.\n\nمتابعة الموقع خلال الدوام فقط مع إشعار واضح، وبتقدر توقفها بأي وقت.",16));
+  l.addView(label("اضغط تسجيل الحضور، أكّد هويتك على صفحة مطر الرسمية، ثم افتح التطبيق بزر الربط المباشر. ما في داعي تنسخ الرمز.\n\nمتابعة الموقع خلال الدوام فقط مع إشعار واضح، وبتقدر توقفها بأي وقت.",16));
+  Button attendance=new Button(this);attendance.setText("تسجيل الحضور بالبصمة / تسجيل الجهاز");l.addView(attendance);attendance.setOnClickListener(v->openAttendance());
+  l.addView(label("الربط اليدوي (اختياري إذا لم يعمل الربط المباشر)",14));
   input=new EditText(this);input.setSingleLine(true);input.setTextColor(Color.WHITE);input.setHintTextColor(Color.LTGRAY);input.setHint("رمز الربط من صفحة العامل (40 خانة)");l.addView(input);
   start=new Button(this);start.setText("ربط التطبيق وبدء متابعة GPS");l.addView(start);start.setOnClickListener(v->pair());
   Button stop=new Button(this);stop.setText("إيقاف المتابعة / انتهاء الدوام");l.addView(stop);stop.setOnClickListener(v->{
@@ -77,6 +80,20 @@ public class MainActivity extends Activity {
   status=label("ما في متابعة موقع شغالة حالياً.",16);l.addView(status);
   l.addView(label("الرجاء السماح بالموقع الدقيق أثناء الاستخدام وبالإشعارات. انقطاع GPS مش دليل غياب. التطبيق ما بيخزّن بصمة الأصبع أو خطّ حركة العامل.",14));
   ScrollView scroll=new ScrollView(this);scroll.addView(l);setContentView(scroll);
+  receiveHandoff(getIntent());
+ }
+ private void openAttendance(){
+  Intent browser=new Intent(Intent.ACTION_VIEW,Uri.parse(ORIGIN+"/club/attendance/"));browser.setPackage("com.android.chrome");
+  try{startActivity(browser);}catch(Exception ignored){browser.setPackage(null);try{startActivity(browser);}catch(Exception e){status.setText("ثبّت Chrome لفتح صفحة الحضور.");}}
+ }
+ @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);receiveHandoff(intent);}
+ private void receiveHandoff(Intent intent){
+  if(intent==null||!Intent.ACTION_VIEW.equals(intent.getAction()))return;
+  Uri uri=intent.getData();if(uri==null||!"matarstaff".equals(uri.getScheme())||!"pair".equals(uri.getHost()))return;
+  String code=intent.getStringExtra("code");intent.removeExtra("code");
+  if(code==null||!code.matches("[0-9a-f]{40}")){status.setText("رمز الربط غير صالح. ارجع لصفحة الحضور واطلب ربطاً جديداً.");return;}
+  if(busy)return;
+  input.setText(code);status.setText("تم استلام رمز الربط من الصفحة. اضغط بدء متابعة GPS لتأكيد بداية المتابعة.");
  }
  private TextView label(String s,int size){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(Color.WHITE);t.setPadding(0,0,0,26);return t;}
  private void pair(){
@@ -84,7 +101,7 @@ public class MainActivity extends Activity {
   String code=input.getText().toString().trim().toLowerCase();
   if(!code.matches("[0-9a-f]{40}")){status.setText("انسخ رمز الاقتران المؤقت من صفحة الحضور.");return;}
   pending=code;
-  if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){
+  if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED || (Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)){
    if(Build.VERSION.SDK_INT>=33)requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION,Manifest.permission.POST_NOTIFICATIONS},41);
    else requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},41);
    return;
@@ -94,8 +111,8 @@ public class MainActivity extends Activity {
  @Override public void onRequestPermissionsResult(int requestCode,String[] p,int[] grants){
   super.onRequestPermissionsResult(requestCode,p,grants);
   if(requestCode==41){
-   if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED)connect();
-   else status.setText("بدك تسمح للموقع الدقيق Precise location أثناء الاستخدام.");
+   if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED && (Build.VERSION.SDK_INT<33||checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED))connect();
+   else status.setText("اسمح بالموقع الدقيق والإشعارات حتى تتابع دوامك بوضوح.");
   }
  }
  private void connect(){
@@ -153,8 +170,8 @@ public class MainActivity extends Activity {
    if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){finish(false);return START_NOT_STICKY;}
    try{
     active=true;
-    if(gps.isProviderEnabled(LocationManager.GPS_PROVIDER))gps.requestLocationUpdates(LocationManager.GPS_PROVIDER,30000,5f,this,Looper.getMainLooper());
-    if(gps.isProviderEnabled(LocationManager.NETWORK_PROVIDER))gps.requestLocationUpdates(LocationManager.NETWORK_PROVIDER,30000,5f,this,Looper.getMainLooper());
+    if(gps.isProviderEnabled(LocationManager.GPS_PROVIDER))gps.requestLocationUpdates(LocationManager.GPS_PROVIDER,30000,0f,this,Looper.getMainLooper());
+    if(gps.isProviderEnabled(LocationManager.NETWORK_PROVIDER))gps.requestLocationUpdates(LocationManager.NETWORK_PROVIDER,30000,0f,this,Looper.getMainLooper());
     update("عم ننتظر أول قراءة GPS دقيقة");
    }catch(Exception e){finish(false);}
    return START_NOT_STICKY;
