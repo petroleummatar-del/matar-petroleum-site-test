@@ -1,0 +1,105 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0d234d">
+<title>MATAR ATTENDANCE | حضور العامل</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;padding:18px;background:radial-gradient(circle at 85% 0,#40346e,transparent 55%),linear-gradient(145deg,#06152f,#102f5b);font:16px system-ui,Tahoma,Arial;color:#f7f8ff}
+main{max-width:520px;margin:22px auto 70px;background:#10264c;border:1px solid #6075a6;border-radius:22px;padding:25px;box-shadow:0 14px 44px #0004}h1{margin:0 0 5px;text-align:center;letter-spacing:.04em}h1 span{color:#ccadff}h2{font-size:1.18rem}p{line-height:1.7;color:#d2dcf2}label{display:block;margin:13px 0;font-weight:600}input{font:inherit;border:1px solid #8499bb;border-radius:11px;padding:14px;width:100%;background:#061a39;color:#fff;margin-top:6px}button{font:inherit;cursor:pointer;border:0;border-radius:14px;padding:15px 18px;font-weight:800;color:white;background:linear-gradient(110deg,#8d4edf,#3e81d5);width:100%;margin:9px 0}button:disabled{opacity:.5}button.secondary{border:1px solid #7295b8;background:#1a3860}.small{font-size:.88rem;color:#c0cee9}.status{border:1px solid #5479ad;padding:12px;border-radius:12px;margin-top:15px;background:#091e3d;min-height:50px;line-height:1.7}a{color:#d6bfff}.hidden{display:none!important}.hero{font-size:3rem;text-align:center;line-height:1.4}.foot{text-align:center;font-size:.9rem;margin-top:24px}strong{color:#fff}
+</style></head><body>
+<main>
+<h1>MATAR <span>ATTENDANCE</span></h1>
+<div class="hero" aria-hidden="true">🔐 📍</div>
+<p style="text-align:center">تسجيل الحضور عن طريق حماية التلفون وموقع المحطة. لا يُخزَّن شكل بصمتك ولا يُراقَب موقعك باستمرار.</p>
+<section id="setup">
+<h2>تسجيل جهازك أول مرة</h2>
+<p class="small">استخدم اسمك وPIN العمل الحالي لتسجيل جهازك. بعد التسجيل، الإدارة لازم توافق على الجهاز قبل اعتماد الحضور.</p>
+<form id="registerForm"><label>اسم العامل<input id="workerName" required autocomplete="name" maxlength="120" placeholder="اسمك المسجّل في MATAR"></label>
+<label>رمز PIN الخاص بالعامل<input id="workerPin" required type="password" inputmode="numeric" autocomplete="off" maxlength="8" minlength="6" pattern="[0-9]{6,8}" placeholder="رمزك الخاص"></label>
+<button id="registerButton" type="submit">تسجيل بصمة الجهاز</button></form>
+</section>
+<section id="punch" class="hidden">
+<h2>أهلاً <span id="displayName"></span></h2>
+<p>ما بدك تدخل كلمة السر كل يوم. اضغط الزر وأكّد هويتك من جهازك، والبرنامج بيتحقّق من موقعك.</p>
+<button id="checkinButton" type="button" style="padding:24px 14px;font-size:1.35rem">📍 أنا موجود بالمحطة</button>
+<button id="switchButton" class="secondary" type="button">تغيير العامل على هالجهاز</button>
+</section>
+<p id="status" class="status" role="status" aria-live="polite">عم نجهّز نظام الحضور…</p>
+<p class="small">البصمة ممكن تظهر كوجه أو رمز قفل حسب نوع التلفون. الموقع لازم يكون شغّال وبدقّة كافية، ومسموح ضمن حدود محطتك فقط. إذا في مشكلة، راجع الإدارة.</p>
+<div class="foot"><a href="../worker/">الرجوع لواجهة العامل</a></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@simplewebauthn/browser@13.3.0/dist/bundle/index.umd.min.js"></script>
+<script>
+'use strict';
+const API='https://zvxotwnwdkywttdjojpx.supabase.co';
+const KEY='sb_publishable__-ImiWyhptaElvhhvon7MQ_vffPtuFV';
+const $=id=>document.getElementById(id);
+const client=window.supabase?window.supabase.createClient(API,KEY):null;
+const passkeys=window.SimpleWebAuthnBrowser;
+let worker=null,busy=false;
+const status=(msg)=>{$('status').textContent=msg};
+const errors={worker_login_required:'جلسة العامل انتهت. رجاءً سجّل جهازك من جديد.',already_registered:'هالعامل إلو جهاز مسجّل. الإدارة لازم تلغي الجهاز القديم إذا بدك تغيّره.',waiting_for_owner_approval:'الجهاز مسجّل، بس بعده بانتظار موافقة الإدارة.',worker_not_found:'العامل مش موجود أو حسابه موقوف.',device_not_approved:'الجهاز بعده بانتظار موافقة الإدارة أو تمّ إلغاؤه.',station_not_configured:'الإدارة بعد ما حدّدت موقع هالمحطة.',location_required:'شغّل خدمات الموقع ووافق على طلب الموقع.',location_not_precise:'دقّة الموقع ضعيفة. اطلع لمكان مفتوح وجرّب من جديد.',location_expired:'بيانات الموقع قديمة. جرّب من جديد.',outside_station:'إنت خارج محيط المحطة المحدّد.',challenge_expired:'انتهت مهلة البصمة. جرّب مرة ثانية.',device_verification_failed:'تعذّر التحقق من بصمة الجهاز. جرّب مرة أخرى.',try_later:'محاولات كثيرة. حاول بعد 5 دقائق.',credential_replay_rejected:'انتهت صلاحية التحقق. حاول مرة تانية.',origin_not_allowed:'افتح الصفحة من الرابط الرسمي لمطر.'};
+async function call(action,data){
+ const resp=await fetch(API+'/functions/v1/matar-attendance',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY},body:JSON.stringify(Object.assign({action},data||{})),cache:'no-store'});
+ const result=await resp.json().catch(()=>({}));
+ if(!resp.ok||!result.ok)throw Error((errors[result.error]||'تعذّر تنفيذ الطلب. حاول لاحقاً.')+(result.error==='outside_station'&&Number.isFinite(result.distance_m)?' المسافة عن المحطة حوالي '+result.distance_m+' متر.':''));
+ return result;
+}
+function saveWorker(id,name){worker={id,name};localStorage.setItem('matar_attendance_worker',JSON.stringify(worker));show();}
+function show(){
+ $('setup').classList.toggle('hidden',!!worker);$('punch').classList.toggle('hidden',!worker);
+ $('displayName').textContent=worker?worker.name:'';
+ status(worker?'جاهز لتأكيد الحضور. تأكّد إنك داخل محيط المحطة.':'سجّل بصمة جهازك أول مرّة، وبعدها الإدارة بتوافق على الجهاز.');
+}
+function locationOnce(){
+ return new Promise((resolve,reject)=>{
+  if(!navigator.geolocation)return reject(Error('هالتلفون أو المتصفح ما بيدعم GPS.'));
+  navigator.geolocation.getCurrentPosition(p=>{
+   const c=p.coords;
+   if(!Number.isFinite(c.accuracy)||c.accuracy>75)return reject(Error('دقّة GPS حوالي '+Math.round(c.accuracy)+' متر. لازم تكون 75 متر أو أقل. جرّب بمكان مفتوح.'));
+   resolve({latitude:c.latitude,longitude:c.longitude,accuracy:c.accuracy,timestamp:p.timestamp});
+  },e=>reject(Error(e.code===1?'لازم تسمح للموقع لهالصفحة من إعدادات المتصفح.':'تعذّر تحديد موقعك. شغّل GPS وجرّب برا المبنى.')),
+  {enableHighAccuracy:true,maximumAge:0,timeout:19000});
+ });
+}
+$('registerForm').addEventListener('submit',async ev=>{
+ ev.preventDefault();if(busy)return;busy=true;$('registerButton').disabled=true;
+ try{
+  if(!client||!passkeys||!window.PublicKeyCredential||!window.isSecureContext)throw Error('افتح الصفحة من Chrome على الرابط الرسمي وباتصال إنترنت.');
+  const name=$('workerName').value.trim(),pin=$('workerPin').value.trim();
+  if(!name||!/^[0-9]{6,8}$/.test(pin))throw Error('تأكّد من اسم العامل ورمز PIN.');
+  status('عم نتحقق من حساب العامل…');
+  const {data,error}=await client.rpc('matar_worker_login',{p_name:name,p_pin:pin});
+  const row=Array.isArray(data)?data[0]:null;
+  if(error||!row?.session_token)throw Error('اسم العامل أو PIN مش صحيح. أو الحساب موقوف.');
+  status('عم نفتح تأكيد هوية التلفون…');
+  const start=await call('begin-registration',{worker_token:row.session_token});
+  const response=await passkeys.startRegistration({optionsJSON:start.options});
+  const done=await call('finish-registration',{worker_token:row.session_token,challenge_id:start.challenge_id,response});
+  if(!done.approval_required)throw Error('تعذّر إكمال التسجيل.');
+  saveWorker(start.worker_id,start.worker_name);
+  $('workerPin').value='';
+  status('تم تسجيل جهازك ✅ لكن الحضور ما بيشتغل قبل موافقة الإدارة على جهازك.');
+ }catch(e){status(e?.message||'تعذّر التسجيل.')}
+ finally{busy=false;$('registerButton').disabled=false;$('workerPin').value='';}
+});
+$('checkinButton').addEventListener('click',async()=>{
+ if(busy||!worker)return;busy=true;$('checkinButton').disabled=true;
+ try{
+  if(!passkeys||!window.PublicKeyCredential||!window.isSecureContext)throw Error('البصمة غير مدعومة بهالمتصفح. استخدم Chrome على تلفونك.');
+  status('عم نجهّز تأكيد هوية جهازك…');
+  const start=await call('begin-checkin',{worker_id:worker.id});
+  if(start.already_checked_in){status('حضورك مسجّل مسبقاً اليوم ✅');return;}
+  status('أكّد هويتك ببصمة الجهاز أو طريقة القفل المعتمدة…');
+  const response=await passkeys.startAuthentication({optionsJSON:start.options});
+  status('تم تأكيد الجهاز. عم نتحقق من الموقع…');
+  const loc=await locationOnce();
+  status('عم نحفظ حضورك…');
+  const done=await call('finish-checkin',{worker_id:worker.id,challenge_id:start.challenge_id,response,location:loc});
+  status(done.already_checked_in?'حضورك مسجّل مسبقاً اليوم ✅':'تم تسجيل حضورك بنجاح ✅ بتاريخ '+done.work_date+'، على بعد حوالي '+done.distance_m+' متر من مركز المحطة.');
+ }catch(e){status(e?.message||'ما اكتمل تسجيل الحضور.')}
+ finally{busy=false;$('checkinButton').disabled=false;}
+});
+$('switchButton').addEventListener('click',()=>{if(!confirm('تغيير العامل على هالجهاز؟ ما رح تلغي البصمة المسجّلة عند الإدارة.'))return;localStorage.removeItem('matar_attendance_worker');worker=null;show();});
+try{const x=JSON.parse(localStorage.getItem('matar_attendance_worker')||'null');if(x&&/^[0-9a-f-]{36}$/i.test(x.id)&&typeof x.name==='string')worker=x;}catch(_){}
+show();
+</script></body></html>
