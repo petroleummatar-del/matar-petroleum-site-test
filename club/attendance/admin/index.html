@@ -56,7 +56,9 @@ async function load(){
   const r=await call('owner-list');
   state=r;
   for(const id of ['sites','devices','reports'])$(id).classList.remove('hidden');
-  $('filterDay').value=$('filterDay').value||new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Beirut'});
+  const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Beirut',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+  const part=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+  $('filterDay').value=$('filterDay').value||part.year+'-'+part.month+'-'+part.day;
   fillSite();renderDevices();renderRecords();
   status('تم تحديث البيانات بنجاح.');
  }catch(e){status(e?.message||'تعذّر تحميل البيانات.');}
