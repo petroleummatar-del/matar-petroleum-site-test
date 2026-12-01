@@ -8,7 +8,7 @@ main{max-width:520px;margin:22px auto 70px;background:#10264c;border:1px solid #
 <main>
 <h1>MATAR <span>ATTENDANCE</span></h1>
 <div class="hero" aria-hidden="true">🔐 📍</div>
-<p style="text-align:center">تسجيل الحضور عن طريق حماية التلفون وموقع المحطة. لا يُخزَّن شكل بصمتك ولا يُراقَب موقعك باستمرار.</p>
+<p style="text-align:center">تسجيل الحضور عن طريق حماية التلفون وموقع المحطة. لا يُخزَّن شكل بصمتك. المتابعة بتشتغل أثناء دوامك لما تفعلها وبتوقف لما تنهيها.</p>
 <section id="setup">
 <h2>تسجيل جهازك أول مرة</h2>
 <p class="small">استخدم اسمك وPIN العمل الحالي لتسجيل جهازك. بعد التسجيل، الإدارة لازم توافق على الجهاز قبل اعتماد الحضور.</p>
@@ -18,9 +18,9 @@ main{max-width:520px;margin:22px auto 70px;background:#10264c;border:1px solid #
 </section>
 <section id="punch" class="hidden">
 <h2>أهلاً <span id="displayName"></span></h2>
-<p>ما بدك تدخل كلمة السر كل يوم. اضغط الزر وأكّد هويتك من جهازك، والبرنامج بيتحقّق من موقعك.</p>
+<p>بعد تأكيد الحضور بالبصمة، بتبدأ متابعة محيط المحطة خلال الدوام طالما هالصفحة مفتوحة. ما بتشتغل المتابعة بشكل مضمون بعد قفل الشاشة أو إغلاق المتصفح.</p>
 <button id="checkinButton" type="button" style="padding:24px 14px;font-size:1.35rem">📍 أنا موجود بالمحطة</button>
-<button id="switchButton" class="secondary" type="button">تغيير العامل على هالجهاز</button>
+<div id="livePanel" class="hidden" style="margin:14px 0;padding:14px;background:#081d41;border:1px solid #5975a8;border-radius:13px"><strong>📍 متابعة الموقع خلال الدوام</strong><p class="small">البرنامج بيفحص GPS كل دقيقة تقريباً طالما الصفحة مفتوحة. فيك توقف المتابعة. ما بيخزّن خطّ سيرك.</p><p id="liveStatus" role="status" style="color:#d5e2ff">المتابعة غير مفعّلة</p><button id="resumeLive" class="secondary" type="button">استئناف المتابعة بالبصمة</button><button id="stopLive" class="secondary hidden" type="button">إنهاء متابعة الموقع</button></div><button id="switchButton" class="secondary" type="button">تغيير العامل على هالجهاز</button>
 </section>
 <p id="status" class="status" role="status" aria-live="polite">عم نجهّز نظام الحضور…</p>
 <p class="small">البصمة ممكن تظهر كوجه أو رمز قفل حسب نوع التلفون. الموقع لازم يكون شغّال وبدقّة كافية، ومسموح ضمن حدود محطتك فقط. إذا في مشكلة، راجع الإدارة.</p>
@@ -35,7 +35,7 @@ const KEY='sb_publishable__-ImiWyhptaElvhhvon7MQ_vffPtuFV';
 const $=id=>document.getElementById(id);
 const client=window.supabase?window.supabase.createClient(API,KEY):null;
 const passkeys=window.SimpleWebAuthnBrowser;
-let worker=null,busy=false;
+let worker=null,busy=false,liveToken=null,liveTimer=null,liveBusy=false;
 const status=(msg)=>{$('status').textContent=msg};
 const errors={worker_login_required:'جلسة العامل انتهت. رجاءً سجّل جهازك من جديد.',already_registered:'هالعامل إلو جهاز مسجّل. الإدارة لازم تلغي الجهاز القديم إذا بدك تغيّره.',waiting_for_owner_approval:'الجهاز مسجّل، بس بعده بانتظار موافقة الإدارة.',worker_not_found:'العامل مش موجود أو حسابه موقوف.',device_not_approved:'الجهاز بعده بانتظار موافقة الإدارة أو تمّ إلغاؤه.',station_not_configured:'الإدارة بعد ما حدّدت موقع هالمحطة.',location_required:'شغّل خدمات الموقع ووافق على طلب الموقع.',location_not_precise:'دقّة الموقع ضعيفة. اطلع لمكان مفتوح وجرّب من جديد.',location_expired:'بيانات الموقع قديمة. جرّب من جديد.',outside_station:'إنت خارج محيط المحطة المحدّد.',challenge_expired:'انتهت مهلة البصمة. جرّب مرة ثانية.',device_verification_failed:'تعذّر التحقق من بصمة الجهاز. جرّب مرة أخرى.',try_later:'محاولات كثيرة. حاول بعد 5 دقائق.',credential_replay_rejected:'انتهت صلاحية التحقق. حاول مرة تانية.',origin_not_allowed:'افتح الصفحة من الرابط الرسمي لمطر.'};
 async function call(action,data){
@@ -48,6 +48,7 @@ function saveWorker(id,name){worker={id,name};localStorage.setItem('matar_attend
 function show(){
  $('setup').classList.toggle('hidden',!!worker);$('punch').classList.toggle('hidden',!worker);
  $('displayName').textContent=worker?worker.name:'';
+ $('livePanel').classList.toggle('hidden',!worker);
  status(worker?'جاهز لتأكيد الحضور. تأكّد إنك داخل محيط المحطة.':'سجّل بصمة جهازك أول مرّة، وبعدها الإدارة بتوافق على الجهاز.');
 }
 function locationOnce(){
@@ -61,6 +62,50 @@ function locationOnce(){
   {enableHighAccuracy:true,maximumAge:0,timeout:19000});
  });
 }
+
+function setTrackingToken(token){
+ liveToken=token||null;
+ if(liveToken)sessionStorage.setItem('matar_attendance_live',liveToken);
+ else sessionStorage.removeItem('matar_attendance_live');
+ $('resumeLive').classList.toggle('hidden',!!liveToken);
+ $('stopLive').classList.toggle('hidden',!liveToken);
+ if(liveTimer){clearInterval(liveTimer);liveTimer=null;}
+ if(liveToken){
+  $('liveStatus').textContent='المتابعة مفعّلة طالما هالصفحة مفتوحة. عم نفحص الموقع…';
+  heartbeat();
+  liveTimer=setInterval(heartbeat,60000);
+ }else $('liveStatus').textContent='المتابعة متوقّفة. الإدارة بتشوف آخر حالة مؤكدة.';
+}
+async function heartbeat(){
+ if(!liveToken||liveBusy||document.visibilityState!=='visible')return;
+ liveBusy=true;
+ try{
+  const loc=await locationOnce();
+  const result=await call('live-heartbeat',{tracking_token:liveToken,location:loc});
+  $('liveStatus').textContent=(result.state==='inside'?'🟢 ضمن حدود المحطة':result.state==='outside'?'🔴 خارج محيط المحطة':'🟠 موقع غير محسوم')+
+    ' — '+result.distance_m+' متر عن المركز. آخر تأكيد: '+new Date().toLocaleTimeString('ar-LB',{timeZone:'Asia/Beirut'});
+ }catch(e){$('liveStatus').textContent=(e&&e.message?e.message:'فشل تحديث GPS')+'. الإدارة بتشوف انقطاع التحديث إذا ما رجع الاتصال.';}
+ finally{liveBusy=false;}
+}
+$('resumeLive').addEventListener('click',async()=>{
+ if(!worker||busy)return;busy=true;$('resumeLive').disabled=true;
+ try{
+  status('عم نتحقق من هوية جهازك لاستئناف المتابعة…');
+  const begin=await call('begin-monitoring',{worker_id:worker.id});
+  const response=await passkeys.startAuthentication({optionsJSON:begin.options});
+  const result=await call('finish-monitoring',{worker_id:worker.id,challenge_id:begin.challenge_id,response});
+  setTrackingToken(result.tracking_token);
+  status('تم تفعيل المتابعة خلال الدوام. خلي الصفحة مفتوحة.');
+ }catch(e){status(e&&e.message?e.message:'فشل استئناف المتابعة')}
+ finally{busy=false;$('resumeLive').disabled=false;}
+});
+$('stopLive').addEventListener('click',async()=>{
+ if(!liveToken||!confirm('إنهاء متابعة الموقع؟ الإدارة رح تشوف إن المتابعة توقفت.'))return;
+ const token=liveToken;setTrackingToken(null);
+ try{await call('live-stop',{tracking_token:token});status('تم إنهاء متابعة الموقع.');}
+ catch(e){status('تعذّر تأكيد الإنهاء على الخادم؛ راجع الإدارة.');}
+});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&liveToken)heartbeat();});
 $('registerForm').addEventListener('submit',async ev=>{
  ev.preventDefault();if(busy)return;busy=true;$('registerButton').disabled=true;
  try{
@@ -88,18 +133,20 @@ $('checkinButton').addEventListener('click',async()=>{
   if(!passkeys||!window.PublicKeyCredential||!window.isSecureContext)throw Error('البصمة غير مدعومة بهالمتصفح. استخدم Chrome على تلفونك.');
   status('عم نجهّز تأكيد هوية جهازك…');
   const start=await call('begin-checkin',{worker_id:worker.id});
-  if(start.already_checked_in){status('حضورك مسجّل مسبقاً اليوم ✅');return;}
+  if(start.already_checked_in){status('حضورك مسجّل مسبقاً اليوم ✅. اضغط «استئناف المتابعة بالبصمة» لبدء المراقبة من جديد.');return;}
   status('أكّد هويتك ببصمة الجهاز أو طريقة القفل المعتمدة…');
   const response=await passkeys.startAuthentication({optionsJSON:start.options});
   status('تم تأكيد الجهاز. عم نتحقق من الموقع…');
   const loc=await locationOnce();
   status('عم نحفظ حضورك…');
   const done=await call('finish-checkin',{worker_id:worker.id,challenge_id:start.challenge_id,response,location:loc});
-  status(done.already_checked_in?'حضورك مسجّل مسبقاً اليوم ✅':'تم تسجيل حضورك بنجاح ✅ بتاريخ '+done.work_date+'، على بعد حوالي '+done.distance_m+' متر من مركز المحطة.');
+  if(done.tracking_token)setTrackingToken(done.tracking_token);
+  status(done.already_checked_in?'حضورك مسجّل مسبقاً اليوم ✅':'تم تسجيل حضورك بنجاح ✅ بتاريخ '+done.work_date+'، على بعد حوالي '+done.distance_m+' متر من مركز المحطة. المتابعة بدأت.');
  }catch(e){status(e?.message||'ما اكتمل تسجيل الحضور.')}
  finally{busy=false;$('checkinButton').disabled=false;}
 });
-$('switchButton').addEventListener('click',()=>{if(!confirm('تغيير العامل على هالجهاز؟ ما رح تلغي البصمة المسجّلة عند الإدارة.'))return;localStorage.removeItem('matar_attendance_worker');worker=null;show();});
+$('switchButton').addEventListener('click',()=>{if(liveToken){status('أنهِ متابعة الموقع أولاً.');return;}if(!confirm('تغيير العامل على هالجهاز؟'))return;localStorage.removeItem('matar_attendance_worker');worker=null;show();});
 try{const x=JSON.parse(localStorage.getItem('matar_attendance_worker')||'null');if(x&&/^[0-9a-f-]{36}$/i.test(x.id)&&typeof x.name==='string')worker=x;}catch(_){}
 show();
+try{const token=sessionStorage.getItem('matar_attendance_live');if(worker&&token&&/^[0-9a-f]{64}$/.test(token))setTrackingToken(token);}catch(_){}
 </script></body></html>
