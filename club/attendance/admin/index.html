@@ -1,0 +1,132 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0d234d">
+<title>MATAR CONTROL | مراقبة حضور العمال</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 90% 0%,#31245f,transparent 50%),#07172f;color:#f3f6ff;font:15px system-ui,Tahoma,Arial,sans-serif;padding:12px}
+main{max-width:1100px;margin:18px auto 90px}h1{margin:0 0 5px}h1 span{color:#be9cfc}h2{font-size:1.2rem;margin:0 0 12px}p{color:#cad8ed;line-height:1.8}section{margin:14px 0;padding:20px;border-radius:18px;border:1px solid #4a6395;background:#122648}input,select{display:block;background:#071932;color:#fff;border:1px solid #8092b7;border-radius:11px;padding:12px;width:100%;font:inherit;margin-top:6px}label{display:block;margin:10px 0;font-weight:650}button{cursor:pointer;color:#fff;background:#315c9a;border:1px solid #7394c5;border-radius:12px;padding:11px 15px;font:inherit;font-weight:700}button.primary{background:#743fcb}button.danger{background:#873a48}button:disabled{opacity:.5}table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:right;border-bottom:1px solid #42577f;padding:10px 8px}th{color:#c2d2f2}.scroller{overflow:auto}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.muted{font-size:.88rem;color:#b8c8e3}.status{min-height:28px;color:#e1c8ff}.hidden{display:none!important}.pill{padding:5px 9px;border-radius:99px;background:#263f6f;display:inline-block}.good{color:#b2ffd3}a{color:#d5bfff}
+</style></head><body>
+<main>
+<h1>MATAR <span>CONTROL</span> | الحضور</h1><p>نظام حضور العامل بهوية جهاز موثّقة وبموقع المحطة؛ لكل محطة سجل مستقل. لا تُخزّن بصمات الأصابع ولا تُراقَب مواقع العمال بشكل مستمر.</p>
+<section><div class="actions"><a href="../../dashboard/">الرجوع للوحة الإدارة</a><button id="reload">تحديث البيانات</button></div><p id="status" role="status" class="status">عم نتحقق من صلاحيات الإدارة…</p></section>
+<section id="sites" class="hidden">
+<h2>📍 تحديد مركز المحطات على الخريطة</h2>
+<p>المرة الأولى: افتح هالصفحة وإنت واقف بوسط المحطة واضغط «التقاط موقعي» لتعبئة الإحداثيات. أو حطّ الإحداثيات الدقيقة من Google Maps. ما تسجّل مركز تخميني. الافتراضي محيط 100 متر، وقابل للتعديل من 40 لـ250 متر.</p>
+<label>اختيار المحطة<select id="branch"><option value="5bfce506-5ee3-4656-af6b-0ff8695e678c">المحطة الكبيرة</option><option value="3f1333b4-e147-4144-aff4-fe1122d6d4dc">المحطة الصغيرة</option></select></label>
+<div class="grid">
+<label>خط العرض Latitude<input id="latitude" type="number" step="any" min="-90" max="90" placeholder="مطلوب"></label>
+<label>خط الطول Longitude<input id="longitude" type="number" step="any" min="-180" max="180" placeholder="مطلوب"></label>
+<label>نطاق المحطة بالأمتار<input id="radius" type="number" min="40" max="250" value="100"></label>
+</div>
+<div class="actions"><button id="capture">📍 التقاط موقعي الحالي</button><button id="map" type="button">فتح موقع المحطة بالخريطة</button><button id="save" class="primary" type="button">حفظ حدود المحطة</button></div>
+<p class="muted" id="siteStatus">الموقع يُستخدم عند الحفظ لتحديد نطاق الحضور، ولا يتم تتبّعك بعد ذلك.</p>
+</section>
+<section id="devices" class="hidden"><h2>🔐 أجهزة العمال المسجّلة</h2><p>أول ما العامل يسجّل بصمة جهازه، بيظهر هون للموافقة. وافق فقط إذا تأكدت إن الجهاز بإيد العامل الصحيح.</p>
+<div class="scroller" id="credentials"></div></section>
+<section id="reports" class="hidden"><h2>📋 حضور العمال (آخر 32 يوم)</h2>
+<div class="grid"><label>فلترة المحطة<select id="filterBranch"><option value="">جميع المحطات</option><option value="5bfce506-5ee3-4656-af6b-0ff8695e678c">الكبيرة</option><option value="3f1333b4-e147-4144-aff4-fe1122d6d4dc">الصغيرة</option></select></label>
+<label>اليوم<input id="filterDay" type="date"></label></div>
+<div class="actions"><button id="csv" type="button">تحميل CSV للحضور</button></div><div class="scroller" id="records"></div><p class="muted">غياب العامل لا يُعتبر مؤكداً بمجرد عدم وجود بصمة. لازم يكون في جدول ورديات معتمد أولاً. التواريخ والتوقيت حسب بيروت.</p>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
+<script>
+'use strict';
+const API='https://zvxotwnwdkywttdjojpx.supabase.co';
+const KEY='sb_publishable__-ImiWyhptaElvhhvon7MQ_vffPtuFV';
+const $=id=>document.getElementById(id);
+const client=window.supabase?window.supabase.createClient(API,KEY,{auth:{persistSession:true,autoRefreshToken:true}}):null;
+const bnames={'5bfce506-5ee3-4656-af6b-0ff8695e678c':'المحطة الكبيرة','3f1333b4-e147-4144-aff4-fe1122d6d4dc':'المحطة الصغيرة'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let state={sites:[],workers:[],credentials:[],records:[]};
+const status=msg=>{$('status').textContent=msg};
+const siteStatus=msg=>{$('siteStatus').textContent=msg};
+function workerName(id){const w=state.workers.find(x=>x.id===id);return w?.full_name||'عامل غير معروف';}
+async function call(action,payload){
+ if(!client)throw Error('تعذّر تحميل نظام الاتصال. افتح الصفحة من Chrome.');
+ const {data:{session},error:sessionError}=await client.auth.getSession();
+ if(sessionError||!session?.access_token)throw Error('سجّل دخول الإدارة من MATAR CONTROL أولاً، ثم افتح هالصفحة.');
+ const response=await fetch(API+'/functions/v1/matar-attendance',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify(Object.assign({action},payload||{})),cache:'no-store'});
+ const r=await response.json().catch(()=>({}));
+ if(!response.ok||!r.ok)throw Error(r.error==='owner_only'?'هالحساب ما عنده صلاحية إدارة الحضور.':'تعذّر تنفيذ العملية: '+String(r.error||'unknown'));
+ return r;
+}
+async function load(){
+ status('عم نحمّل بيانات العمال…');
+ try{
+  const r=await call('owner-list');
+  state=r;
+  for(const id of ['sites','devices','reports'])$(id).classList.remove('hidden');
+  $('filterDay').value=$('filterDay').value||new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Beirut'});
+  fillSite();renderDevices();renderRecords();
+  status('تم تحديث البيانات بنجاح.');
+ }catch(e){status(e?.message||'تعذّر تحميل البيانات.');}
+}
+function fillSite(){
+ const s=state.sites.find(x=>x.branch_id===$('branch').value);
+ $('latitude').value=s?s.latitude:'';
+ $('longitude').value=s?s.longitude:'';
+ $('radius').value=s?s.radius_m:100;
+ siteStatus(s?'مركز الموقع محفوظ. تم تحديثه بتاريخ '+new Date(s.updated_at).toLocaleString('ar-LB'):'موقع هالمحطة مش محدّد بعد. ما بيقبل النظام أي حضور فيها قبل الحفظ.');
+}
+function renderDevices(){
+ const list=state.credentials.filter(c=>!c.revoked_at);
+ $('credentials').innerHTML=list.length?'<table><thead><tr><th>العامل</th><th>المحطة</th><th>تسجيل الجهاز</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>'+
+ list.map(c=>{
+  const w=state.workers.find(w=>w.id===c.worker_id);
+  return '<tr><td>'+esc(workerName(c.worker_id))+'</td><td>'+esc(bnames[w?.branch_id]||'غير محددة')+'</td><td>'+esc(new Date(c.created_at).toLocaleString('ar-LB',{timeZone:'Asia/Beirut'}))+'</td><td>'+(c.approved?'<span class="good">موافق عليه</span>':'بانتظار الموافقة')+'</td><td><button class="'+(c.approved?'danger':'primary')+'" data-credential="'+esc(c.id)+'" data-action="'+(c.approved?'owner-revoke':'owner-approve')+'">'+(c.approved?'إلغاء الجهاز':'موافقة على الجهاز')+'</button></td></tr>';
+ }).join('')+'</tbody></table>':'<p>ما في أجهزة مسجّلة حالياً.</p>';
+ $('credentials').querySelectorAll('[data-credential]').forEach(btn=>btn.onclick=async()=>{
+  const id=btn.dataset.credential,action=btn.dataset.action;
+  if(!confirm(action==='owner-approve'?'هل تأكدت شخصياً أن هيدا جهاز العامل الصحيح؟':'هل تريد إلغاء بصمة الجهاز؟ يلزم تسجيل جديد بموافقتك.'))return;
+  btn.disabled=true;try{await call(action,{credential_id:id});await load();}catch(e){status(e?.message||'تعذّر التعديل.');btn.disabled=false;}
+ });
+}
+function filtered(){
+ return (state.records||[]).filter(r=>(!$('filterBranch').value||r.branch_id===$('filterBranch').value)&&(!$('filterDay').value||r.work_date===$('filterDay').value));
+}
+function renderRecords(){
+ const data=filtered();
+ $('records').innerHTML=data.length?'<table><thead><tr><th>العامل</th><th>المحطة</th><th>التاريخ</th><th>وقت الحضور</th><th>البعد عن المركز</th><th>دقة GPS</th></tr></thead><tbody>'+
+ data.map(r=>'<tr><td>'+esc(workerName(r.worker_id))+'</td><td>'+esc(bnames[r.branch_id]||'—')+'</td><td>'+esc(r.work_date)+'</td><td>'+esc(new Date(r.checked_at).toLocaleTimeString('ar-LB',{timeZone:'Asia/Beirut',hour:'2-digit',minute:'2-digit'}))+'</td><td>'+esc(Math.round(r.distance_m))+' م</td><td>'+esc(Math.round(r.accuracy_m))+' م</td></tr>').join('')+'</tbody></table>':'<p>ما في حضور مسجّل ضمن هالفترة.</p>';
+}
+$('branch').onchange=fillSite;
+$('filterBranch').onchange=renderRecords;
+$('filterDay').onchange=renderRecords;
+$('reload').onclick=load;
+$('capture').onclick=()=>{
+ if(!navigator.geolocation){siteStatus('خدمة GPS غير مدعومة');return}
+ siteStatus('عم نجيب موقعك الحالي…');$('capture').disabled=true;
+ navigator.geolocation.getCurrentPosition(p=>{
+  $('latitude').value=p.coords.latitude.toFixed(7);
+  $('longitude').value=p.coords.longitude.toFixed(7);
+  siteStatus('دقّة تحديد موقعك: '+Math.round(p.coords.accuracy)+' متر. تأكّد إنك واقف بوسط المحطة قبل الحفظ.');
+  $('capture').disabled=false;
+ },e=>{siteStatus('تعذّر تحديد الموقع. اسمح باستخدام GPS من المتصفح.');$('capture').disabled=false;},{enableHighAccuracy:true,timeout:18000,maximumAge:0});
+};
+$('map').onclick=()=>{
+ const lat=Number($('latitude').value),lon=Number($('longitude').value);
+ if(!$('latitude').value||!$('longitude').value||!Number.isFinite(lat)||!Number.isFinite(lon)){siteStatus('حدّد الإحداثيات أولاً.');return;}
+ window.open('https://www.google.com/maps?q='+encodeURIComponent(lat+','+lon),'_blank','noopener,noreferrer');
+};
+$('save').onclick=async()=>{
+ const lat=Number($('latitude').value),lon=Number($('longitude').value),rad=Number($('radius').value);
+ if(!$('latitude').value||!$('longitude').value||!Number.isFinite(lat)||Math.abs(lat)>90||!Number.isFinite(lon)||Math.abs(lon)>180||rad<40||rad>250){siteStatus('راجع الإحداثيات والنطاق.');return;}
+ if(!confirm('هل مركز هالمحطة مضبوط بدقة؟ تسجيل العمال سيُعتمد على هالنقطة والنطاق.'))return;
+ $('save').disabled=true;siteStatus('عم نحفظ الموقع…');
+ try{await call('owner-config',{branch_id:$('branch').value,latitude:lat,longitude:lon,radius_m:rad});await load();siteStatus('انحفظ موقع المحطة ونطاق الحضور ✅');}
+ catch(e){siteStatus(e?.message||'فشل الحفظ.')}
+ finally{$('save').disabled=false;}
+};
+$('csv').onclick=()=>{
+ const rows=filtered();if(!rows.length){status('ما في بيانات لحتى نحمّلها.');return;}
+ const cols=['worker','branch','date','time','distance_m','accuracy_m'];
+ const quote=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
+ const values=[cols.join(',')].concat(rows.map(r=>[
+ workerName(r.worker_id),bnames[r.branch_id]||'',r.work_date,r.checked_at,r.distance_m,r.accuracy_m
+ ].map(quote).join(','))).join('\r\n');
+ const blob=new Blob(['\ufeff'+values],{type:'text/csv;charset=utf-8'}),link=document.createElement('a');
+ link.href=URL.createObjectURL(blob);link.download='MATAR_ATTENDANCE_'+($('filterDay').value||'all')+'.csv';
+ document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),1200);
+};
+load();
+</script></body></html>
