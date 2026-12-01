@@ -20,7 +20,7 @@ main{max-width:520px;margin:22px auto 70px;background:#10264c;border:1px solid #
 <h2>أهلاً <span id="displayName"></span></h2>
 <p>بعد تأكيد الحضور بالبصمة، بتبدأ متابعة محيط المحطة خلال الدوام طالما هالصفحة مفتوحة. ما بتشتغل المتابعة بشكل مضمون بعد قفل الشاشة أو إغلاق المتصفح.</p>
 <button id="checkinButton" type="button" style="padding:24px 14px;font-size:1.35rem">📍 أنا موجود بالمحطة</button>
-<div id="livePanel" class="hidden" style="margin:14px 0;padding:14px;background:#081d41;border:1px solid #5975a8;border-radius:13px"><strong>📍 متابعة الموقع خلال الدوام</strong><p class="small">البرنامج بيفحص GPS كل دقيقة تقريباً طالما الصفحة مفتوحة. فيك توقف المتابعة. ما بيخزّن خطّ سيرك.</p><p id="liveStatus" role="status" style="color:#d5e2ff">المتابعة غير مفعّلة</p><button id="resumeLive" class="secondary" type="button">استئناف المتابعة بالبصمة</button><button id="stopLive" class="secondary hidden" type="button">إنهاء متابعة الموقع</button></div><button id="switchButton" class="secondary" type="button">تغيير العامل على هالجهاز</button>
+<div id="livePanel" class="hidden" style="margin:14px 0;padding:14px;background:#081d41;border:1px solid #5975a8;border-radius:13px"><strong>📍 متابعة الموقع خلال الدوام</strong><p class="small">البرنامج بيفحص GPS كل دقيقة تقريباً طالما الصفحة مفتوحة. فيك توقف المتابعة. ما بيخزّن خطّ سيرك.</p><p id="liveStatus" role="status" style="color:#d5e2ff">المتابعة غير مفعّلة</p><button id="resumeLive" class="secondary" type="button">استئناف المتابعة بالبصمة</button><button id="pairAndroid" class="secondary hidden" type="button">📱 ربط تطبيق Android لتكميل المراقبة والشاشة مقفولة</button><div id="androidPairResult" class="hidden" style="padding:12px;background:#152f5a;border-radius:11px"><p>انسخ الرمز واستعمله بتطبيق MATAR STAFF خلال دقيقتين. الرمز لمرة واحدة، وما ترسله لأي شخص.</p><code id="androidPairCode" style="direction:ltr;display:block;overflow-wrap:anywhere;font-weight:900;letter-spacing:1px;font-size:16px"></code><button id="copyAndroidPair" type="button">نسخ رمز الربط</button></div><button id="stopLive" class="secondary hidden" type="button">إنهاء متابعة الموقع</button></div><button id="switchButton" class="secondary" type="button">تغيير العامل على هالجهاز</button>
 </section>
 <p id="status" class="status" role="status" aria-live="polite">عم نجهّز نظام الحضور…</p>
 <p class="small">البصمة ممكن تظهر كوجه أو رمز قفل حسب نوع التلفون. الموقع لازم يكون شغّال وبدقّة كافية، ومسموح ضمن حدود محطتك فقط. إذا في مشكلة، راجع الإدارة.</p>
@@ -68,6 +68,7 @@ function setTrackingToken(token){
  if(liveToken)sessionStorage.setItem('matar_attendance_live',liveToken);
  else sessionStorage.removeItem('matar_attendance_live');
  $('resumeLive').classList.toggle('hidden',!!liveToken);
+ $('pairAndroid').classList.toggle('hidden',!liveToken);
  $('stopLive').classList.toggle('hidden',!liveToken);
  if(liveTimer){clearInterval(liveTimer);liveTimer=null;}
  if(liveToken){
@@ -98,6 +99,25 @@ $('resumeLive').addEventListener('click',async()=>{
   status('تم تفعيل المتابعة خلال الدوام. خلي الصفحة مفتوحة.');
  }catch(e){status(e&&e.message?e.message:'فشل استئناف المتابعة')}
  finally{busy=false;$('resumeLive').disabled=false;}
+});
+
+$('pairAndroid').addEventListener('click',async()=>{
+ if(!liveToken)return;
+ if(!confirm('رح يصير تطبيق Android مسؤول عن المتابعة بعد الاقتران. افتح التطبيق على تلفونك واستعمل الرمز قبل انتهاء دقيقتين.'))return;
+ $('pairAndroid').disabled=true;
+ try{
+  const r=await call('android-handoff',{tracking_token:liveToken});
+  $('androidPairCode').textContent=r.code;
+  $('androidPairResult').classList.remove('hidden');
+  $('liveStatus').textContent='رمز الاقتران جاهز. بعد ربط Android رح تنتقل المتابعة للتطبيق. إذا انتهت المهلة، اطلب رمزاً جديداً.';
+ }catch(e){$('liveStatus').textContent=e?.message||'تعذّر إنشاء رمز الربط.'}
+ finally{$('pairAndroid').disabled=false;}
+});
+$('copyAndroidPair').addEventListener('click',async()=>{
+ const code=$('androidPairCode').textContent;
+ if(!/^[0-9a-f]{40}$/.test(code))return;
+ try{await navigator.clipboard.writeText(code);$('liveStatus').textContent='تم نسخ رمز الاقتران. افتح تطبيق MATAR STAFF والصقه هناك.';}
+ catch(_){$('liveStatus').textContent='ما قدرنا ننسخ آلياً. انسخ الرمز الظاهر يدوياً.';}
 });
 $('stopLive').addEventListener('click',async()=>{
  if(!liveToken||!confirm('إنهاء متابعة الموقع؟ الإدارة رح تشوف إن المتابعة توقفت.'))return;
