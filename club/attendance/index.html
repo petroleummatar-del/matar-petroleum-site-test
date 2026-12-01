@@ -20,7 +20,7 @@ main{max-width:520px;margin:22px auto 70px;background:#10264c;border:1px solid #
 <h2>أهلاً <span id="displayName"></span></h2>
 <p>بعد تأكيد الحضور بالبصمة، بتبدأ متابعة محيط المحطة خلال الدوام طالما هالصفحة مفتوحة. ما بتشتغل المتابعة بشكل مضمون بعد قفل الشاشة أو إغلاق المتصفح.</p>
 <button id="checkinButton" type="button" style="padding:24px 14px;font-size:1.35rem">📍 أنا موجود بالمحطة</button>
-<div id="livePanel" class="hidden" style="margin:14px 0;padding:14px;background:#081d41;border:1px solid #5975a8;border-radius:13px"><strong>📍 متابعة الموقع خلال الدوام</strong><p class="small">البرنامج بيفحص GPS كل دقيقة تقريباً طالما الصفحة مفتوحة. فيك توقف المتابعة. ما بيخزّن خطّ سيرك.</p><p id="liveStatus" role="status" style="color:#d5e2ff">المتابعة غير مفعّلة</p><button id="resumeLive" class="secondary" type="button">استئناف المتابعة بالبصمة</button><button id="pairAndroid" class="secondary hidden" type="button">📱 ربط تطبيق Android لتكميل المراقبة والشاشة مقفولة</button><div id="androidPairResult" class="hidden" style="padding:12px;background:#152f5a;border-radius:11px"><p>انسخ الرمز واستعمله بتطبيق MATAR STAFF خلال دقيقتين. الرمز لمرة واحدة، وما ترسله لأي شخص.</p><code id="androidPairCode" style="direction:ltr;display:block;overflow-wrap:anywhere;font-weight:900;letter-spacing:1px;font-size:16px"></code><button id="copyAndroidPair" type="button">نسخ رمز الربط</button></div><button id="stopLive" class="secondary hidden" type="button">إنهاء متابعة الموقع</button></div><button id="switchButton" class="secondary" type="button">تغيير العامل على هالجهاز</button>
+<div id="livePanel" class="hidden" style="margin:14px 0;padding:14px;background:#081d41;border:1px solid #5975a8;border-radius:13px"><strong>📍 متابعة الموقع خلال الدوام</strong><p class="small">البرنامج بيفحص GPS كل دقيقة تقريباً طالما الصفحة مفتوحة. فيك توقف المتابعة. ما بيخزّن خطّ سيرك.</p><p id="liveStatus" role="status" style="color:#d5e2ff">المتابعة غير مفعّلة</p><button id="resumeLive" class="secondary" type="button">استئناف المتابعة بالبصمة</button><button id="pairAndroid" class="secondary hidden" type="button">📱 تشغيل المتابعة على تطبيق MATAR STAFF</button><div id="androidPairResult" class="hidden" style="padding:12px;background:#152f5a;border-radius:11px"><p>اضغط فتح التطبيق خلال دقيقتين، ثم أكّد بدء المتابعة. ما في داعي تنسخ رمز الربط.</p><button id="openAndroidApp" type="button">فتح تطبيق MATAR STAFF مباشرةً</button><details><summary>الربط اليدوي للنسخة القديمة (اختياري)</summary><p class="small">رمز مؤقت لمرة واحدة، لا ترسله لأي شخص.</p><code id="androidPairCode" style="direction:ltr;display:block;overflow-wrap:anywhere;font-weight:900;letter-spacing:1px;font-size:16px"></code><button id="copyAndroidPair" type="button">نسخ رمز الربط</button></details></div><button id="stopLive" class="secondary hidden" type="button">إنهاء متابعة الموقع</button></div><button id="switchButton" class="secondary" type="button">تغيير العامل على هالجهاز</button>
 </section>
 <p id="status" class="status" role="status" aria-live="polite">عم نجهّز نظام الحضور…</p>
 <p class="small">البصمة ممكن تظهر كوجه أو رمز قفل حسب نوع التلفون. الموقع لازم يكون شغّال وبدقّة كافية، ومسموح ضمن حدود محطتك فقط. إذا في مشكلة، راجع الإدارة.</p>
@@ -37,6 +37,7 @@ const client=window.supabase?window.supabase.createClient(API,KEY):null;
 const passkeys=window.SimpleWebAuthnBrowser;
 let worker=null,busy=false,liveToken=null,liveTimer=null,liveBusy=false;
 const status=(msg)=>{$('status').textContent=msg};
+function authError(e,fallback){if(e?.name==='NotAllowedError'||/timed out|not allowed|no available sign-in/i.test(e?.message||''))return 'ما اكتمل تأكيد هوية الجهاز. إذا ظهر No available sign-in، مفتاح الدخول مش موجود على هالتلفون أو بحساب Google الحالي. افتح الصفحة من Chrome واستعمل نفس الجهاز وحساب Google المسجّل. إذا تغيّر الجهاز أو ضاع المفتاح، اطلب من الإدارة إلغاء تسجيل الجهاز القديم، ثم اضغط تغيير العامل وسجّل جهازك من جديد. ما رح ينحسب حضور من دون التحقق.';return e?.message||fallback;}
 const errors={worker_login_required:'جلسة العامل انتهت. رجاءً سجّل جهازك من جديد.',already_registered:'هالعامل إلو جهاز مسجّل. الإدارة لازم تلغي الجهاز القديم إذا بدك تغيّره.',waiting_for_owner_approval:'الجهاز مسجّل، بس بعده بانتظار موافقة الإدارة.',worker_not_found:'العامل مش موجود أو حسابه موقوف.',device_not_approved:'الجهاز بعده بانتظار موافقة الإدارة أو تمّ إلغاؤه.',station_not_configured:'الإدارة بعد ما حدّدت موقع هالمحطة.',location_required:'شغّل خدمات الموقع ووافق على طلب الموقع.',location_not_precise:'دقّة الموقع ضعيفة. اطلع لمكان مفتوح وجرّب من جديد.',location_expired:'بيانات الموقع قديمة. جرّب من جديد.',outside_station:'إنت خارج محيط المحطة المحدّد.',challenge_expired:'انتهت مهلة البصمة. جرّب مرة ثانية.',device_verification_failed:'تعذّر التحقق من بصمة الجهاز. جرّب مرة أخرى.',try_later:'محاولات كثيرة. حاول بعد 5 دقائق.',credential_replay_rejected:'انتهت صلاحية التحقق. حاول مرة تانية.',origin_not_allowed:'افتح الصفحة من الرابط الرسمي لمطر.'};
 async function call(action,data){
  const resp=await fetch(API+'/functions/v1/matar-attendance',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY},body:JSON.stringify(Object.assign({action},data||{})),cache:'no-store'});
@@ -97,21 +98,26 @@ $('resumeLive').addEventListener('click',async()=>{
   const result=await call('finish-monitoring',{worker_id:worker.id,challenge_id:begin.challenge_id,response});
   setTrackingToken(result.tracking_token);
   status('تم تفعيل المتابعة خلال الدوام. خلي الصفحة مفتوحة.');
- }catch(e){status(e&&e.message?e.message:'فشل استئناف المتابعة')}
+ }catch(e){status(authError(e,'فشل استئناف المتابعة'))}
  finally{busy=false;$('resumeLive').disabled=false;}
 });
 
 $('pairAndroid').addEventListener('click',async()=>{
  if(!liveToken)return;
- if(!confirm('رح يصير تطبيق Android مسؤول عن المتابعة بعد الاقتران. افتح التطبيق على تلفونك واستعمل الرمز قبل انتهاء دقيقتين.'))return;
  $('pairAndroid').disabled=true;
+ $('androidPairResult').classList.add('hidden');$('androidPairCode').textContent='';
  try{
   const r=await call('android-handoff',{tracking_token:liveToken});
   $('androidPairCode').textContent=r.code;
   $('androidPairResult').classList.remove('hidden');
-  $('liveStatus').textContent='رمز الاقتران جاهز. بعد ربط Android رح تنتقل المتابعة للتطبيق. إذا انتهت المهلة، اطلب رمزاً جديداً.';
+  $('liveStatus').textContent='جاهز للربط. اضغط فتح تطبيق MATAR STAFF خلال دقيقتين.';
  }catch(e){$('liveStatus').textContent=e?.message||'تعذّر إنشاء رمز الربط.'}
  finally{$('pairAndroid').disabled=false;}
+});
+$('openAndroidApp').addEventListener('click',()=>{
+ const code=$('androidPairCode').textContent;
+ if(!/^[0-9a-f]{40}$/.test(code))return;
+ window.location.href='intent://pair#Intent;scheme=matarstaff;package=lb.matar.attendance;S.code='+code+';end';
 });
 $('copyAndroidPair').addEventListener('click',async()=>{
  const code=$('androidPairCode').textContent;
@@ -144,7 +150,7 @@ $('registerForm').addEventListener('submit',async ev=>{
   saveWorker(start.worker_id,start.worker_name);
   $('workerPin').value='';
   status('تم تسجيل جهازك ✅ لكن الحضور ما بيشتغل قبل موافقة الإدارة على جهازك.');
- }catch(e){status(e?.message||'تعذّر التسجيل.')}
+ }catch(e){status(authError(e,'تعذّر التسجيل.'))}
  finally{busy=false;$('registerButton').disabled=false;$('workerPin').value='';}
 });
 $('checkinButton').addEventListener('click',async()=>{
@@ -153,7 +159,7 @@ $('checkinButton').addEventListener('click',async()=>{
   if(!passkeys||!window.PublicKeyCredential||!window.isSecureContext)throw Error('البصمة غير مدعومة بهالمتصفح. استخدم Chrome على تلفونك.');
   status('عم نجهّز تأكيد هوية جهازك…');
   const start=await call('begin-checkin',{worker_id:worker.id});
-  if(start.already_checked_in){status('حضورك مسجّل مسبقاً اليوم ✅. اضغط «استئناف المتابعة بالبصمة» لبدء المراقبة من جديد.');return;}
+  if(start.already_checked_in){status('حضورك مسجّل مسبقاً اليوم ✅. اضغط «استئناف المتابعة بالبصمة» لبدء المراقبة من جديد.');$('resumeLive').scrollIntoView({block:'center',behavior:'smooth'});return;}
   status('أكّد هويتك ببصمة الجهاز أو طريقة القفل المعتمدة…');
   const response=await passkeys.startAuthentication({optionsJSON:start.options});
   status('تم تأكيد الجهاز. عم نتحقق من الموقع…');
@@ -162,7 +168,7 @@ $('checkinButton').addEventListener('click',async()=>{
   const done=await call('finish-checkin',{worker_id:worker.id,challenge_id:start.challenge_id,response,location:loc});
   if(done.tracking_token)setTrackingToken(done.tracking_token);
   status(done.already_checked_in?'حضورك مسجّل مسبقاً اليوم ✅':'تم تسجيل حضورك بنجاح ✅ بتاريخ '+done.work_date+'، على بعد حوالي '+done.distance_m+' متر من مركز المحطة. المتابعة بدأت.');
- }catch(e){status(e?.message||'ما اكتمل تسجيل الحضور.')}
+ }catch(e){status(authError(e,'ما اكتمل تسجيل الحضور.'))}
  finally{busy=false;$('checkinButton').disabled=false;}
 });
 $('switchButton').addEventListener('click',()=>{if(liveToken){status('أنهِ متابعة الموقع أولاً.');return;}if(!confirm('تغيير العامل على هالجهاز؟'))return;localStorage.removeItem('matar_attendance_worker');worker=null;show();});
