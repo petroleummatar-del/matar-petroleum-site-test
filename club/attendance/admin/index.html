@@ -6,7 +6,7 @@
 main{max-width:1100px;margin:18px auto 90px}h1{margin:0 0 5px}h1 span{color:#be9cfc}h2{font-size:1.2rem;margin:0 0 12px}p{color:#cad8ed;line-height:1.8}section{margin:14px 0;padding:20px;border-radius:18px;border:1px solid #4a6395;background:#122648}input,select{display:block;background:#071932;color:#fff;border:1px solid #8092b7;border-radius:11px;padding:12px;width:100%;font:inherit;margin-top:6px}label{display:block;margin:10px 0;font-weight:650}button{cursor:pointer;color:#fff;background:#315c9a;border:1px solid #7394c5;border-radius:12px;padding:11px 15px;font:inherit;font-weight:700}button.primary{background:#743fcb}button.danger{background:#873a48}button:disabled{opacity:.5}table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:right;border-bottom:1px solid #42577f;padding:10px 8px}th{color:#c2d2f2}.scroller{overflow:auto}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.muted{font-size:.88rem;color:#b8c8e3}.status{min-height:28px;color:#e1c8ff}.hidden{display:none!important}.pill{padding:5px 9px;border-radius:99px;background:#263f6f;display:inline-block}.good{color:#b2ffd3}a{color:#d5bfff}
 </style></head><body>
 <main>
-<h1>MATAR <span>CONTROL</span> | الحضور</h1><p>نظام حضور العامل بهوية جهاز موثّقة وبموقع المحطة؛ لكل محطة سجل مستقل. لا تُخزّن بصمات الأصابع ولا تُراقَب مواقع العمال بشكل مستمر.</p>
+<h1>MATAR <span>CONTROL</span> | الحضور</h1><p>نظام حضور العامل بهوية جهاز موثّقة وبموقع المحطة؛ لكل محطة سجل مستقل. لا تُخزّن بصمات الأصابع. بعد موافقة العامل وتفعيل المتابعة، تُراجع حالة موقعه ضمن الحدود أثناء تشغيل صفحة العامل، وتنتهي تلقائياً أو عند إيقافها.</p>
 <section><div class="actions"><a href="../../dashboard/">الرجوع للوحة الإدارة</a><button id="reload">تحديث البيانات</button></div><p id="status" role="status" class="status">عم نتحقق من صلاحيات الإدارة…</p></section>
 <section id="sites" class="hidden">
 <h2>📍 تحديد مركز المحطات على الخريطة</h2>
@@ -22,6 +22,10 @@ main{max-width:1100px;margin:18px auto 90px}h1{margin:0 0 5px}h1 span{color:#be9
 </section>
 <section id="devices" class="hidden"><h2>🔐 أجهزة العمال المسجّلة</h2><p>أول ما العامل يسجّل بصمة جهازه، بيظهر هون للموافقة. وافق فقط إذا تأكدت إن الجهاز بإيد العامل الصحيح.</p>
 <div class="scroller" id="credentials"></div></section>
+<section id="liveSection" class="hidden"><h2>📡 متابعة العمال داخل المحطتين</h2><p>القراءة دورية أثناء بقاء صفحة العامل مفتوحة. إذا انقطع التحديث رح نشوف «انقطع الاتصال» مش «غائب». الخروج يحتاج قراءتين GPS واضحتين قبل تأكيده.</p>
+<div class="actions"><button id="liveRefresh" type="button">تحديث حالة المواقع</button></div>
+<div id="liveSummary" class="scroller"></div><h3>آخر تنبيهات مغادرة نطاق المحطة والعودة</h3><div id="liveEvents" class="scroller"></div>
+<p class="muted">للمراقبة بعد قفل الشاشة بدنا تطبيق Android أصلي مع موافقة العامل وإشعار متابعة واضح.</p></section>
 <section id="reports" class="hidden"><h2>📋 حضور العمال (آخر 32 يوم)</h2>
 <div class="grid"><label>فلترة المحطة<select id="filterBranch"><option value="">جميع المحطات</option><option value="5bfce506-5ee3-4656-af6b-0ff8695e678c">الكبيرة</option><option value="3f1333b4-e147-4144-aff4-fe1122d6d4dc">الصغيرة</option></select></label>
 <label>اليوم<input id="filterDay" type="date"></label></div>
@@ -37,7 +41,7 @@ const $=id=>document.getElementById(id);
 const client=window.supabase?window.supabase.createClient(API,KEY,{auth:{persistSession:true,autoRefreshToken:true}}):null;
 const bnames={'5bfce506-5ee3-4656-af6b-0ff8695e678c':'المحطة الكبيرة','3f1333b4-e147-4144-aff4-fe1122d6d4dc':'المحطة الصغيرة'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let state={sites:[],workers:[],credentials:[],records:[]};
+let state={sites:[],workers:[],credentials:[],records:[],live:[],events:[],server_time:null};
 const status=msg=>{$('status').textContent=msg};
 const siteStatus=msg=>{$('siteStatus').textContent=msg};
 function workerName(id){const w=state.workers.find(x=>x.id===id);return w?.full_name||'عامل غير معروف';}
@@ -55,11 +59,11 @@ async function load(){
  try{
   const r=await call('owner-list');
   state=r;
-  for(const id of ['sites','devices','reports'])$(id).classList.remove('hidden');
+  for(const id of ['sites','devices','reports','liveSection'])$(id).classList.remove('hidden');
   const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Beirut',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
   const part=Object.fromEntries(parts.map(x=>[x.type,x.value]));
   $('filterDay').value=$('filterDay').value||part.year+'-'+part.month+'-'+part.day;
-  fillSite();renderDevices();renderRecords();
+  fillSite();renderDevices();renderRecords();renderLive();
   status('تم تحديث البيانات بنجاح.');
  }catch(e){status(e?.message||'تعذّر تحميل البيانات.');}
 }
@@ -83,6 +87,39 @@ function renderDevices(){
   btn.disabled=true;try{await call(action,{credential_id:id});await load();}catch(e){status(e?.message||'تعذّر التعديل.');btn.disabled=false;}
  });
 }
+
+function liveState(r){
+ const now=state.server_time?Date.parse(state.server_time):Date.now();
+ if(r.ended_at)return 'متابعة منتهية';
+ if(Date.parse(r.expires_at)<=now)return 'انتهى وقت المتابعة';
+ if(!Number.isFinite(Date.parse(r.last_seen_at))||now-Date.parse(r.last_seen_at)>150000)return '⚪ انقطع تحديث الموقع';
+ if(r.last_state==='outside')return '🔴 خارج محيط المحطة';
+ if(r.last_state==='inside')return '🟢 داخل حدود المحطة';
+ return '🟠 الموقع مش محسوم';
+}
+function renderLive(){
+ const rows=(state.live||[]).filter(r=>{
+  const today=$('filterDay').value;
+  return (!today||r.started_at.slice(0,10)>=new Date(Date.parse(today+'T00:00:00Z')-86400000).toISOString().slice(0,10))&&
+   (!$('filterBranch').value||r.branch_id===$('filterBranch').value);
+ });
+ const latest=new Map();
+ for(const row of rows){if(!latest.has(row.worker_id))latest.set(row.worker_id,row);}
+ const data=Array.from(latest.values());
+ $('liveSummary').innerHTML=data.length?'<table><thead><tr><th>العامل</th><th>المحطة</th><th>آخر حالة</th><th>آخر قراءة</th><th>إجراء</th></tr></thead><tbody>'+
+ data.map(r=>'<tr><td>'+esc(workerName(r.worker_id))+'</td><td>'+esc(bnames[r.branch_id]||'—')+'</td><td>'+esc(liveState(r))+'</td><td>'+esc(new Date(r.last_seen_at).toLocaleString('ar-LB',{timeZone:'Asia/Beirut'}))+'</td><td>'+(r.ended_at||Date.parse(r.expires_at)<=Date.now()?'—':'<button data-stop-live="'+esc(r.id)+'">إيقاف المتابعة</button>')+'</td></tr>').join('')+'</tbody></table>':'<p>ما في جلسات متابعة بعد.</p>';
+ $('liveSummary').querySelectorAll('[data-stop-live]').forEach(btn=>btn.onclick=async()=>{
+  if(!confirm('إيقاف متابعة هالعامل؟ رح يسجل النظام إنها توقفت.'))return;
+  btn.disabled=true;
+  try{await call('owner-stop-live',{session_id:btn.dataset.stopLive});await load();}
+  catch(e){status(e?.message||'تعذّر الإيقاف');btn.disabled=false;}
+ });
+ const events=(state.events||[]).filter(x=>!$('filterBranch').value||x.branch_id===$('filterBranch').value).slice(0,40);
+ $('liveEvents').innerHTML=events.length?'<table><thead><tr><th>العامل</th><th>المحطة</th><th>الحدث</th><th>الوقت</th></tr></thead><tbody>'+
+ events.map(e=>'<tr><td>'+esc(workerName(e.worker_id))+'</td><td>'+esc(bnames[e.branch_id]||'—')+'</td><td>'+esc(e.event_kind==='left_zone'?'🔴 خرج من النطاق':e.event_kind==='returned'?'🟢 عاد للنطاق':'توقفت المتابعة')+'</td><td>'+esc(new Date(e.occurred_at).toLocaleString('ar-LB',{timeZone:'Asia/Beirut'}))+'</td></tr>').join('')+'</tbody></table>':'<p>ما في تنبيهات لحد الآن.</p>';
+}
+$('liveRefresh').onclick=load;
+setInterval(()=>{if(document.visibilityState==='visible')load();},60000);
 function filtered(){
  return (state.records||[]).filter(r=>(!$('filterBranch').value||r.branch_id===$('filterBranch').value)&&(!$('filterDay').value||r.work_date===$('filterDay').value));
 }
@@ -92,8 +129,8 @@ function renderRecords(){
  data.map(r=>'<tr><td>'+esc(workerName(r.worker_id))+'</td><td>'+esc(bnames[r.branch_id]||'—')+'</td><td>'+esc(r.work_date)+'</td><td>'+esc(new Date(r.checked_at).toLocaleTimeString('ar-LB',{timeZone:'Asia/Beirut',hour:'2-digit',minute:'2-digit'}))+'</td><td>'+esc(Math.round(r.distance_m))+' م</td><td>'+esc(Math.round(r.accuracy_m))+' م</td></tr>').join('')+'</tbody></table>':'<p>ما في حضور مسجّل ضمن هالفترة.</p>';
 }
 $('branch').onchange=fillSite;
-$('filterBranch').onchange=renderRecords;
-$('filterDay').onchange=renderRecords;
+$('filterBranch').onchange=()=>{renderRecords();renderLive();};
+$('filterDay').onchange=()=>{renderRecords();renderLive();};
 $('reload').onclick=load;
 $('capture').onclick=()=>{
  if(!navigator.geolocation){siteStatus('خدمة GPS غير مدعومة');return}
