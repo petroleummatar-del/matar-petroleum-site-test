@@ -19,7 +19,7 @@ main{max-width:520px;margin:22px auto 70px;background:#10264c;border:1px solid #
 <section id="punch" class="hidden">
 <h2>أهلاً <span id="displayName"></span></h2>
 <p>بعد تأكيد الحضور بالبصمة، بتبدأ متابعة محيط المحطة خلال الدوام طالما هالصفحة مفتوحة. ما بتشتغل المتابعة بشكل مضمون بعد قفل الشاشة أو إغلاق المتصفح.</p>
-<button id="checkinButton" type="button" style="padding:24px 14px;font-size:1.35rem">📍 أنا موجود بالمحطة</button>
+<button id="checkinButton" type="button" style="padding:24px 14px;font-size:1.35rem">📍 أنا موجود بالمحطة</button><button id="testGps" class="secondary" type="button">فحص GPS فقط (من دون تسجيل حضور)</button><p id="gpsResult" class="small" role="status"></p>
 <div id="livePanel" class="hidden" style="margin:14px 0;padding:14px;background:#081d41;border:1px solid #5975a8;border-radius:13px"><strong>📍 متابعة الموقع خلال الدوام</strong><p class="small">البرنامج بيفحص GPS كل دقيقة تقريباً طالما الصفحة مفتوحة. فيك توقف المتابعة. ما بيخزّن خطّ سيرك.</p><p id="liveStatus" role="status" style="color:#d5e2ff">المتابعة غير مفعّلة</p><button id="resumeLive" class="secondary" type="button">استئناف المتابعة بالبصمة</button><button id="pairAndroid" class="secondary hidden" type="button">📱 تشغيل المتابعة على تطبيق MATAR STAFF</button><div id="androidPairResult" class="hidden" style="padding:12px;background:#152f5a;border-radius:11px"><p>اضغط فتح التطبيق خلال دقيقتين، ثم أكّد بدء المتابعة. ما في داعي تنسخ رمز الربط.</p><button id="openAndroidApp" type="button">فتح تطبيق MATAR STAFF مباشرةً</button><details><summary>الربط اليدوي للنسخة القديمة (اختياري)</summary><p class="small">رمز مؤقت لمرة واحدة، لا ترسله لأي شخص.</p><code id="androidPairCode" style="direction:ltr;display:block;overflow-wrap:anywhere;font-weight:900;letter-spacing:1px;font-size:16px"></code><button id="copyAndroidPair" type="button">نسخ رمز الربط</button></details></div><button id="stopLive" class="secondary hidden" type="button">إنهاء متابعة الموقع</button></div><button id="switchButton" class="secondary" type="button">تغيير العامل على هالجهاز</button>
 </section>
 <p id="status" class="status" role="status" aria-live="polite">عم نجهّز نظام الحضور…</p>
@@ -42,7 +42,7 @@ const errors={worker_login_required:'جلسة العامل انتهت. رجاء�
 async function call(action,data){
  const resp=await fetch(API+'/functions/v1/matar-attendance',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY},body:JSON.stringify(Object.assign({action},data||{})),cache:'no-store'});
  const result=await resp.json().catch(()=>({}));
- if(!resp.ok||!result.ok)throw Error((errors[result.error]||'تعذّر تنفيذ الطلب. حاول لاحقاً.')+(result.error==='outside_station'&&Number.isFinite(result.distance_m)?' المسافة عن المحطة حوالي '+result.distance_m+' متر.':''));
+ if(!resp.ok||!result.ok){const e=Error((errors[result.error]||'تعذّر تنفيذ الطلب. حاول لاحقاً.')+(result.error==='outside_station'&&Number.isFinite(result.distance_m)?' المسافة عن المحطة حوالي '+result.distance_m+' متر.':''));e.code=result.error;throw e;}
  return result;
 }
 function saveWorker(id,name){worker={id,name};localStorage.setItem('matar_attendance_worker',JSON.stringify(worker));show();}
@@ -55,14 +55,28 @@ function show(){
 function locationOnce(){
  return new Promise((resolve,reject)=>{
   if(!navigator.geolocation)return reject(Error('هالتلفون أو المتصفح ما بيدعم GPS.'));
-  navigator.geolocation.getCurrentPosition(p=>{
-   const c=p.coords;
-   if(!Number.isFinite(c.accuracy)||c.accuracy>75)return reject(Error('دقّة GPS حوالي '+Math.round(c.accuracy)+' متر. لازم تكون 75 متر أو أقل. جرّب بمكان مفتوح.'));
-   resolve({latitude:c.latitude,longitude:c.longitude,accuracy:c.accuracy,timestamp:p.timestamp});
-  },e=>reject(Error(e.code===1?'لازم تسمح للموقع لهالصفحة من إعدادات المتصفح.':'تعذّر تحديد موقعك. شغّل GPS وجرّب برا المبنى.')),
-  {enableHighAccuracy:true,maximumAge:0,timeout:19000});
+  let watch=null,timer=null,finished=false,best=Infinity;
+  function finish(error,location){if(finished)return;finished=true;clearTimeout(timer);if(watch!==null)navigator.geolocation.clearWatch(watch);error?reject(error):resolve(location);}
+  timer=setTimeout(()=>finish(Error(Number.isFinite(best)?'دقّة GPS الحالية '+Math.round(best)+' متر. المطلوب 75 متر أو أقل. جرّب بمكان مفتوح.':'انتهت مهلة GPS من دون قراءة. شغّل الموقع الدقيق وتأكد من صلاحية Chrome.')),30000);
+  try{
+   watch=navigator.geolocation.watchPosition(p=>{
+    const c=p.coords;
+    if(!Number.isFinite(c.accuracy))return;
+    best=Math.min(best,c.accuracy);
+    if(c.accuracy>75||Date.now()-p.timestamp>15000)return;
+    finish(null,{latitude:c.latitude,longitude:c.longitude,accuracy:c.accuracy,timestamp:p.timestamp});
+   },e=>{if(e.code===1)finish(Error('صلاحية الموقع مرفوضة. اسمح بالموقع الدقيق لصفحة MATAR من إعدادات Chrome.'));},
+   {enableHighAccuracy:true,maximumAge:0,timeout:15000});
+  }catch(e){finish(Error('تعذّر تشغيل GPS. راجع إعدادات الموقع بالهاتف.'));}
  });
 }
+$('testGps').addEventListener('click',async()=>{
+ if(busy)return;busy=true;$('testGps').disabled=true;$('checkinButton').disabled=true;
+ $('gpsResult').textContent='عم نفحص دقّة GPS فقط… ما رح نسجّل حضور أو نرسل الموقع.';
+ try{const loc=await locationOnce();$('gpsResult').textContent='✅ GPS شغّال. الدقّة حوالي '+Math.round(loc.accuracy)+' متر. لم يُسجّل أي حضور ولم يُرسل الموقع.';}
+ catch(e){$('gpsResult').textContent=e?.message||'تعذّر فحص GPS.';}
+ finally{busy=false;$('testGps').disabled=false;$('checkinButton').disabled=false;}
+});
 
 function setTrackingToken(token){
  liveToken=token||null;
@@ -86,7 +100,7 @@ async function heartbeat(){
   const result=await call('live-heartbeat',{tracking_token:liveToken,location:loc});
   $('liveStatus').textContent=(result.state==='inside'?'🟢 ضمن حدود المحطة':result.state==='outside'?'🔴 خارج محيط المحطة':'🟠 موقع غير محسوم')+
     ' — '+result.distance_m+' متر عن المركز. آخر تأكيد: '+new Date().toLocaleTimeString('ar-LB',{timeZone:'Asia/Beirut'});
- }catch(e){$('liveStatus').textContent=(e&&e.message?e.message:'فشل تحديث GPS')+'. الإدارة بتشوف انقطاع التحديث إذا ما رجع الاتصال.';}
+ }catch(e){if(e.code==='monitoring_not_active'){setTrackingToken(null);$('liveStatus').textContent='جلسة المتابعة منتهية أو انتقلت للتطبيق. راجع MATAR STAFF إذا كنت ربطته.';}else $('liveStatus').textContent=(e&&e.message?e.message:'فشل تحديث GPS')+'. الإدارة بتشوف انقطاع التحديث إذا ما رجع الاتصال.';}
  finally{liveBusy=false;}
 }
 $('resumeLive').addEventListener('click',async()=>{
