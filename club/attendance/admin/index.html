@@ -4,6 +4,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 90% 0%,#31245f,transparent 50%),#07172f;color:#f3f6ff;font:15px system-ui,Tahoma,Arial,sans-serif;padding:12px}
 main{max-width:1100px;margin:18px auto 90px}h1{margin:0 0 5px}h1 span{color:#be9cfc}h2{font-size:1.2rem;margin:0 0 12px}p{color:#cad8ed;line-height:1.8}section{margin:14px 0;padding:20px;border-radius:18px;border:1px solid #4a6395;background:#122648}input,select{display:block;background:#071932;color:#fff;border:1px solid #8092b7;border-radius:11px;padding:12px;width:100%;font:inherit;margin-top:6px}label{display:block;margin:10px 0;font-weight:650}button{cursor:pointer;color:#fff;background:#315c9a;border:1px solid #7394c5;border-radius:12px;padding:11px 15px;font:inherit;font-weight:700}button.primary{background:#743fcb}button.danger{background:#873a48}button:disabled{opacity:.5}table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:right;border-bottom:1px solid #42577f;padding:10px 8px}th{color:#c2d2f2}.scroller{overflow:auto}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.muted{font-size:.88rem;color:#b8c8e3}.status{min-height:28px;color:#e1c8ff}.hidden{display:none!important}.pill{padding:5px 9px;border-radius:99px;background:#263f6f;display:inline-block}.good{color:#b2ffd3}a{color:#d5bfff}
+.device-card{background:#091d3b;border:1px solid #4a6395;border-radius:14px;padding:14px;margin:10px 0}.device-card h3{margin:0 0 6px}.device-card p{margin:6px 0}.device-card button{width:100%;margin-top:8px}.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.metric{padding:12px;border:1px solid #4a6395;border-radius:12px;background:#091d3b}.metric strong{display:block;font-size:1.4rem}.muted{overflow-wrap:anywhere}@media(max-width:560px){section{padding:14px}.grid{grid-template-columns:1fr}#liveSummary table,#records table,#liveEvents table{min-width:0}#liveSummary thead,#records thead,#liveEvents thead{display:none}#liveSummary tr,#records tr,#liveEvents tr{display:block;border:1px solid #4a6395;border-radius:12px;margin:10px 0;padding:8px}#liveSummary td,#records td,#liveEvents td{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #30466a}#liveSummary td:before,#records td:before,#liveEvents td:before{content:attr(data-label);color:#b8c8e3;flex-shrink:0}}
 </style></head><body>
 <main>
 <h1>MATAR <span>CONTROL</span> | الحضور</h1><p>نظام حضور العامل بهوية جهاز موثّقة وبموقع المحطة؛ لكل محطة سجل مستقل. لا تُخزّن بصمات الأصابع. بعد موافقة العامل وتفعيل المتابعة، تُراجع حالة موقعه ضمن الحدود أثناء تشغيل صفحة العامل، وتنتهي تلقائياً أو عند إيقافها.</p>
@@ -21,11 +22,11 @@ main{max-width:1100px;margin:18px auto 90px}h1{margin:0 0 5px}h1 span{color:#be9
 <p class="muted" id="siteStatus">الموقع يُستخدم عند الحفظ لتحديد نطاق الحضور، ولا يتم تتبّعك بعد ذلك.</p>
 </section>
 <section id="devices" class="hidden"><h2>🔐 أجهزة العمال المسجّلة</h2><p>أول ما العامل يسجّل بصمة جهازه، بيظهر هون للموافقة. وافق فقط إذا تأكدت إن الجهاز بإيد العامل الصحيح.</p>
-<div class="scroller" id="credentials"></div></section>
-<section id="liveSection" class="hidden"><h2>📡 متابعة العمال داخل المحطتين</h2><p>القراءة دورية أثناء بقاء صفحة العامل مفتوحة. إذا انقطع التحديث رح نشوف «انقطع الاتصال» مش «غائب». الخروج يحتاج قراءتين GPS واضحتين قبل تأكيده.</p>
+<label>بحث عن عامل<input id="deviceSearch" type="search" placeholder="اسم العامل"></label><div class="scroller" id="credentials"></div></section>
+<section id="liveSection" class="hidden"><h2>📡 متابعة العمال داخل المحطتين</h2><p>القراءة دورية من صفحة العامل أو تطبيق MATAR STAFF أثناء الدوام. إذا انقطع التحديث رح نشوف «انقطع الاتصال» مش «غائب». الخروج يحتاج قراءتين GPS واضحتين قبل تأكيده.</p>
 <div class="actions"><button id="liveRefresh" type="button">تحديث حالة المواقع</button></div>
-<div id="liveSummary" class="scroller"></div><h3>آخر تنبيهات مغادرة نطاق المحطة والعودة</h3><div id="liveEvents" class="scroller"></div>
-<p class="muted">للمراقبة بعد قفل الشاشة بدنا تطبيق Android أصلي مع موافقة العامل وإشعار متابعة واضح.</p></section>
+<div id="liveMetrics" class="metrics"></div><div id="liveSummary" class="scroller"></div><h3>آخر تنبيهات مغادرة نطاق المحطة والعودة</h3><div id="liveEvents" class="scroller"></div>
+<p class="muted">للمتابعة بعد قفل الشاشة، لازم العامل يفعّل MATAR STAFF ويترك إشعار المتابعة شغّال.</p></section>
 <section id="reports" class="hidden"><h2>📋 حضور العمال (آخر 32 يوم)</h2>
 <div class="grid"><label>فلترة المحطة<select id="filterBranch"><option value="">جميع المحطات</option><option value="5bfce506-5ee3-4656-af6b-0ff8695e678c">الكبيرة</option><option value="3f1333b4-e147-4144-aff4-fe1122d6d4dc">الصغيرة</option></select></label>
 <label>اليوم<input id="filterDay" type="date"></label></div>
@@ -42,6 +43,7 @@ const client=window.supabase?window.supabase.createClient(API,KEY,{auth:{persist
 const bnames={'5bfce506-5ee3-4656-af6b-0ff8695e678c':'المحطة الكبيرة','3f1333b4-e147-4144-aff4-fe1122d6d4dc':'المحطة الصغيرة'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let state={sites:[],workers:[],credentials:[],records:[],live:[],events:[],server_time:null};
+let siteDirty=false,loading=false;
 const status=msg=>{$('status').textContent=msg};
 const siteStatus=msg=>{$('siteStatus').textContent=msg};
 function workerName(id){const w=state.workers.find(x=>x.id===id);return w?.full_name||'عامل غير معروف';}
@@ -55,6 +57,7 @@ async function call(action,payload){
  return r;
 }
 async function load(){
+ if(loading)return;loading=true;
  status('عم نحمّل بيانات العمال…');
  try{
   const r=await call('owner-list');
@@ -63,9 +66,9 @@ async function load(){
   const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Beirut',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
   const part=Object.fromEntries(parts.map(x=>[x.type,x.value]));
   $('filterDay').value=$('filterDay').value||part.year+'-'+part.month+'-'+part.day;
-  fillSite();renderDevices();renderRecords();renderLive();
+  if(!siteDirty)fillSite();renderDevices();renderRecords();renderLive();
   status('تم تحديث البيانات بنجاح.');
- }catch(e){status(e?.message||'تعذّر تحميل البيانات.');}
+ }catch(e){status(e?.message||'تعذّر تحميل البيانات.');}finally{loading=false;}
 }
 function fillSite(){
  const s=state.sites.find(x=>x.branch_id===$('branch').value);
@@ -75,12 +78,12 @@ function fillSite(){
  siteStatus(s?'مركز الموقع محفوظ. تم تحديثه بتاريخ '+new Date(s.updated_at).toLocaleString('ar-LB'):'موقع هالمحطة مش محدّد بعد. ما بيقبل النظام أي حضور فيها قبل الحفظ.');
 }
 function renderDevices(){
- const list=state.credentials.filter(c=>!c.revoked_at);
- $('credentials').innerHTML=list.length?'<table><thead><tr><th>العامل</th><th>المحطة</th><th>تسجيل الجهاز</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>'+
- list.map(c=>{
+ const q=$('deviceSearch').value.trim().toLowerCase();
+ const list=(state.credentials||[]).filter(c=>!c.revoked_at&&workerName(c.worker_id).toLowerCase().includes(q)).sort((a,b)=>Number(a.approved)-Number(b.approved));
+ $('credentials').innerHTML=list.length?list.map(c=>{
   const w=state.workers.find(w=>w.id===c.worker_id);
-  return '<tr><td>'+esc(workerName(c.worker_id))+'</td><td>'+esc(bnames[w?.branch_id]||'غير محددة')+'</td><td>'+esc(new Date(c.created_at).toLocaleString('ar-LB',{timeZone:'Asia/Beirut'}))+'</td><td>'+(c.approved?'<span class="good">موافق عليه</span>':'بانتظار الموافقة')+'</td><td><button class="'+(c.approved?'danger':'primary')+'" data-credential="'+esc(c.id)+'" data-action="'+(c.approved?'owner-revoke':'owner-approve')+'">'+(c.approved?'إلغاء الجهاز':'موافقة على الجهاز')+'</button></td></tr>';
- }).join('')+'</tbody></table>':'<p>ما في أجهزة مسجّلة حالياً.</p>';
+  return '<article class="device-card"><h3>'+esc(workerName(c.worker_id))+'</h3><p>'+esc(bnames[w?.branch_id]||'غير محددة')+'</p><p class="muted">'+esc(new Date(c.created_at).toLocaleString('ar-LB',{timeZone:'Asia/Beirut'}))+'</p><p>'+(c.approved?'<span class="good">موافق عليه</span>':'🟠 بانتظار الموافقة')+'</p><button class="'+(c.approved?'danger':'primary')+'" data-credential="'+esc(c.id)+'" data-action="'+(c.approved?'owner-revoke':'owner-approve')+'">'+(c.approved?'إلغاء الجهاز':'موافقة على الجهاز')+'</button></article>';
+ }).join(''):'<p>ما في أجهزة مطابقة للبحث.</p>';
  $('credentials').querySelectorAll('[data-credential]').forEach(btn=>btn.onclick=async()=>{
   const id=btn.dataset.credential,action=btn.dataset.action;
   if(!confirm(action==='owner-approve'?'هل تأكدت شخصياً أن هيدا جهاز العامل الصحيح؟':'هل تريد إلغاء بصمة الجهاز؟ يلزم تسجيل جديد بموافقتك.'))return;
@@ -88,6 +91,8 @@ function renderDevices(){
  });
 }
 
+$('deviceSearch').addEventListener('input',renderDevices);
+function labelCells(id){const el=$(id),heads=Array.from(el.querySelectorAll('thead th')).map(x=>x.textContent);el.querySelectorAll('tbody tr').forEach(row=>Array.from(row.cells).forEach((cell,i)=>cell.dataset.label=heads[i]||''));}
 function liveState(r){
  const now=state.server_time?Date.parse(state.server_time):Date.now();
  if(r.ended_at)return 'متابعة منتهية';
@@ -106,8 +111,11 @@ function renderLive(){
  const latest=new Map();
  for(const row of rows){if(!latest.has(row.worker_id))latest.set(row.worker_id,row);}
  const data=Array.from(latest.values());
+ const states=data.map(liveState);
+ $('liveMetrics').innerHTML=[['داخل المحطة',states.filter(s=>s.startsWith('🟢')).length],['خارج المحطة',states.filter(s=>s.startsWith('🔴')).length],['انقطاع التحديث',states.filter(s=>s.startsWith('⚪')).length],['غير محسوم / منتهية',states.filter(s=>!['🟢','🔴','⚪'].some(x=>s.startsWith(x))).length]].map(([label,n])=>'<div class="metric"><strong>'+n+'</strong>'+label+'</div>').join('');
  $('liveSummary').innerHTML=data.length?'<table><thead><tr><th>العامل</th><th>المحطة</th><th>آخر حالة</th><th>آخر قراءة</th><th>إجراء</th></tr></thead><tbody>'+
  data.map(r=>'<tr><td>'+esc(workerName(r.worker_id))+'</td><td>'+esc(bnames[r.branch_id]||'—')+'</td><td>'+esc(liveState(r))+'</td><td>'+esc(new Date(r.last_seen_at).toLocaleString('ar-LB',{timeZone:'Asia/Beirut'}))+'</td><td>'+(r.ended_at||Date.parse(r.expires_at)<=Date.now()?'—':'<button data-stop-live="'+esc(r.id)+'">إيقاف المتابعة</button>')+'</td></tr>').join('')+'</tbody></table>':'<p>ما في جلسات متابعة بعد.</p>';
+ labelCells('liveSummary');
  $('liveSummary').querySelectorAll('[data-stop-live]').forEach(btn=>btn.onclick=async()=>{
   if(!confirm('إيقاف متابعة هالعامل؟ رح يسجل النظام إنها توقفت.'))return;
   btn.disabled=true;
@@ -117,6 +125,7 @@ function renderLive(){
  const events=(state.events||[]).filter(x=>!$('filterBranch').value||x.branch_id===$('filterBranch').value).slice(0,40);
  $('liveEvents').innerHTML=events.length?'<table><thead><tr><th>العامل</th><th>المحطة</th><th>الحدث</th><th>الوقت</th></tr></thead><tbody>'+
  events.map(e=>'<tr><td>'+esc(workerName(e.worker_id))+'</td><td>'+esc(bnames[e.branch_id]||'—')+'</td><td>'+esc(e.event_kind==='left_zone'?'🔴 خرج من النطاق':e.event_kind==='returned'?'🟢 عاد للنطاق':'توقفت المتابعة')+'</td><td>'+esc(new Date(e.occurred_at).toLocaleString('ar-LB',{timeZone:'Asia/Beirut'}))+'</td></tr>').join('')+'</tbody></table>':'<p>ما في تنبيهات لحد الآن.</p>';
+ labelCells('liveEvents');
 }
 $('liveRefresh').onclick=load;
 setInterval(()=>{if(document.visibilityState==='visible')load();},60000);
@@ -127,8 +136,10 @@ function renderRecords(){
  const data=filtered();
  $('records').innerHTML=data.length?'<table><thead><tr><th>العامل</th><th>المحطة</th><th>التاريخ</th><th>وقت الحضور</th><th>البعد عن المركز</th><th>دقة GPS</th></tr></thead><tbody>'+
  data.map(r=>'<tr><td>'+esc(workerName(r.worker_id))+'</td><td>'+esc(bnames[r.branch_id]||'—')+'</td><td>'+esc(r.work_date)+'</td><td>'+esc(new Date(r.checked_at).toLocaleTimeString('ar-LB',{timeZone:'Asia/Beirut',hour:'2-digit',minute:'2-digit'}))+'</td><td>'+esc(Math.round(r.distance_m))+' م</td><td>'+esc(Math.round(r.accuracy_m))+' م</td></tr>').join('')+'</tbody></table>':'<p>ما في حضور مسجّل ضمن هالفترة.</p>';
+ labelCells('records');
 }
-$('branch').onchange=fillSite;
+$('branch').onchange=()=>{siteDirty=false;fillSite();};
+for(const id of ['latitude','longitude','radius'])$(id).addEventListener('input',()=>{siteDirty=true;});
 $('filterBranch').onchange=()=>{renderRecords();renderLive();};
 $('filterDay').onchange=()=>{renderRecords();renderLive();};
 $('reload').onclick=load;
@@ -136,6 +147,8 @@ $('capture').onclick=()=>{
  if(!navigator.geolocation){siteStatus('خدمة GPS غير مدعومة');return}
  siteStatus('عم نجيب موقعك الحالي…');$('capture').disabled=true;
  navigator.geolocation.getCurrentPosition(p=>{
+  if(p.coords.accuracy>75){siteStatus('دقة الموقع غير كافية: '+Math.round(p.coords.accuracy)+' متر. جرّب من مكان مفتوح.');$('capture').disabled=false;return;}
+  siteDirty=true;
   $('latitude').value=p.coords.latitude.toFixed(7);
   $('longitude').value=p.coords.longitude.toFixed(7);
   siteStatus('دقّة تحديد موقعك: '+Math.round(p.coords.accuracy)+' متر. تأكّد إنك واقف بوسط المحطة قبل الحفظ.');
@@ -152,7 +165,7 @@ $('save').onclick=async()=>{
  if(!$('latitude').value||!$('longitude').value||!Number.isFinite(lat)||Math.abs(lat)>90||!Number.isFinite(lon)||Math.abs(lon)>180||rad<40||rad>250){siteStatus('راجع الإحداثيات والنطاق.');return;}
  if(!confirm('هل مركز هالمحطة مضبوط بدقة؟ تسجيل العمال سيُعتمد على هالنقطة والنطاق.'))return;
  $('save').disabled=true;siteStatus('عم نحفظ الموقع…');
- try{await call('owner-config',{branch_id:$('branch').value,latitude:lat,longitude:lon,radius_m:rad});await load();siteStatus('انحفظ موقع المحطة ونطاق الحضور ✅');}
+ try{await call('owner-config',{branch_id:$('branch').value,latitude:lat,longitude:lon,radius_m:rad});siteDirty=false;await load();siteStatus('انحفظ موقع المحطة ونطاق الحضور ✅');}
  catch(e){siteStatus(e?.message||'فشل الحفظ.')}
  finally{$('save').disabled=false;}
 };
