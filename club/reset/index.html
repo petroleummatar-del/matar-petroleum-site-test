@@ -16,7 +16,7 @@ a{color:#d5baff}.footer{text-align:center;margin-top:25px;font-size:.85rem}
 <main>
 <h1>MATAR <span>CLUB</span></h1>
 <p>نسيت كلمة السر؟ حالياً فيك تطلب رمز الاستعادة من إدارة MATAR عبر واتساب. بعد التحقّق من هويتك، رح تستلم رمزاً صالحاً <b>10 دقائق</b> ولمرّة واحدة.</p>
-<section id="requestBox" style="margin:20px 0;padding:17px;border:1px solid #5670ab;border-radius:14px;background:#0b2045"><label>رقم هاتفك المسجّل<input id="requestPhone" type="tel" dir="ltr" inputmode="tel" autocomplete="tel" placeholder="03 123 456"></label><button id="requestWhatsapp" type="button">مراسلة MATAR وطلب رمز الاستعادة</button><p id="requestStatus" role="status" aria-live="polite"></p><p style="font-size:.82rem">هالزر بيفتح محادثة واتساب مع إدارة MATAR برسالة جاهزة. لازم تضغط إرسال داخل واتساب. الإدارة بتتحقّق من هويتك قبل إصدار الرمز؛ حالياً الإرسال مش تلقائي.</p></section>
+<section id="requestBox" style="margin:20px 0;padding:17px;border:1px solid #5670ab;border-radius:14px;background:#0b2045"><label>رقم هاتفك المسجّل<input id="requestPhone" type="tel" dir="ltr" inputmode="tel" autocomplete="tel" placeholder="03 123 456"></label><button id="requestWhatsapp" type="button">مراسلة MATAR وطلب رمز الاستعادة</button><p id="requestStatus" role="status" aria-live="polite"></p><button id="copyRequest" type="button" style="margin-top:8px;background:#263e68">نسخ طلب الاستعادة إذا لم يفتح واتساب</button><p style="font-size:.82rem">هالزر بيفتح محادثة واتساب مع إدارة MATAR برسالة جاهزة. لازم تضغط إرسال داخل واتساب. الإدارة بتتحقّق من هويتك قبل إصدار الرمز؛ حالياً الإرسال مش تلقائي.</p></section>
 <form id="resetForm">
 <label>رقم هاتفك المسجّل
 <input id="phone" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="03 123 456" required></label>
@@ -37,19 +37,29 @@ const URL_SUPA='https://zvxotwnwdkywttdjojpx.supabase.co';
 const API_KEY='sb_publishable__-ImiWyhptaElvhhvon7MQ_vffPtuFV';
 const $=id=>document.getElementById(id);
 function normalizePhone(raw){
- let n=String(raw||'').replace(/[^0-9]/g,'');
+ let n=String(raw||'').replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[^0-9]/g,'');
+ if(n.startsWith('00961'))n=n.slice(2);
  if(n.startsWith('961'))n=n.slice(3);
  if(n.startsWith('0'))n=n.slice(1);
  return /^[0-9]{7,8}$/.test(n)?'+961'+n:null;
 }
 
+function requestMessage(phone){return 'مرحباً MATAR Petroleum، بدي أستعيد كلمة السر لحسابي في MATAR CLUB. الرقم المسجّل: '+phone+'. الرجاء التحقّق من هويتي وإرسال رمز الاستعادة.';}
+$('requestPhone').addEventListener('input',()=>{const phone=normalizePhone($('requestPhone').value);if(phone)$('phone').value=phone;});
+$('copyRequest').addEventListener('click',async()=>{
+ const phone=normalizePhone($('requestPhone').value);
+ if(!phone){$('requestStatus').textContent='أدخل رقم هاتف لبناني صحيح.';return;}
+ $('phone').value=phone;
+ try{await navigator.clipboard.writeText(requestMessage(phone));$('requestStatus').textContent='تم نسخ الطلب. افتح واتساب الشركة وأرسل الرسالة.';}
+ catch(e){$('requestStatus').textContent='اتصل بإدارة المحطة على 70 482 824 لطلب رمز الاستعادة.';}
+});
 const AUTO_WHATSAPP_ENABLED=false; // Turn on only after the business number is connected and end-to-end delivery has been verified.
 $('requestWhatsapp').addEventListener('click',async()=>{
  const phone=normalizePhone($('requestPhone').value);
  if(!phone){$('requestStatus').textContent='أدخل رقم هاتف لبناني صحيح.';return}
  $('phone').value=phone;
  if(!AUTO_WHATSAPP_ENABLED){
-  const message='مرحباً MATAR Petroleum، بدي أستعيد كلمة السر لحسابي في MATAR CLUB. الرقم المسجّل: '+phone+'. الرجاء التحقّق من هويتي وإرسال رمز الاستعادة.';
+  const message=requestMessage(phone);
   $('requestStatus').textContent='رح تفتح محادثة واتساب MATAR. أرسل الرسالة هناك، وبعد التحقّق من هويتك رح تحصل على رمز الاستعادة.';
   window.location.assign('https://wa.me/96170482824?text='+encodeURIComponent(message));
   return;
@@ -78,6 +88,7 @@ $('requestWhatsapp').addEventListener('click',async()=>{
 
 $('resetForm').addEventListener('submit',async event=>{
  event.preventDefault();
+ if(!navigator.onLine){$('status').textContent='الإنترنت مقطوع. اتصل بالإنترنت قبل تغيير كلمة السر.';return;}
  const phone=normalizePhone($('phone').value);
  const code=$('code').value.trim().toUpperCase();
  const password=$('password').value,confirmed=$('confirm').value;
