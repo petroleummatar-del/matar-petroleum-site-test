@@ -39,7 +39,11 @@ function protectOperations(doc){
   if(btn.id!=="earn")return;
   const ref=doc.getElementById("reference"),msg=doc.getElementById("earnMsg");
   if(!ref||!msg)return;
-  if(!ref.value.trim())ref.value="AUTO-"+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+"-"+Math.random().toString(36).slice(2));
+  if(!ref.value.trim()){
+   const generated="AUTO-"+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+"-"+Math.random().toString(36).slice(2));
+   ref.value=generated;
+   queueMicrotask(()=>{if(!btn.disabled&&ref.value===generated)ref.value="";});
+  }
  },true);
 }
 const normalize=s=>String(s||"").replace(/\s+/g," ").trim();
