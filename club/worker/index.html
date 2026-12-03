@@ -15,8 +15,9 @@ body{margin:0;background:#081832;color:#fff;font-family:system-ui,Tahoma,Arial,s
 #fallback{display:none;color:#fff}
 #fallback a{color:#dfcbff}
 #attendanceShortcut{position:fixed;z-index:12;right:12px;bottom:24px;padding:13px 17px;color:#fff;text-decoration:none;background:linear-gradient(115deg,#7a45bc,#356fc0);border:1px solid #bd9ff2;border-radius:999px;font:700 14px system-ui,Tahoma;box-shadow:0 8px 22px #0006}
+#networkState{display:none;position:fixed;top:0;left:0;right:0;z-index:30;background:#8a3b36;color:white;padding:10px;text-align:center;font-weight:700}#networkState.visible{display:block}
 </style></head><body>
-<div id="loading" role="status" aria-live="polite"><div><h1>MATAR STAFF</h1><p>جاري فتح دخول العامل…</p><p id="fallback">إذا لم تفتح الصفحة، <a href="#" onclick="location.reload();return false">أعد تحميلها</a>.</p></div></div>
+<div id="networkState" role="alert">الاتصال بالإنترنت مقطوع — لا تعِد إرسال أي عملية قبل مراجعة سجلّها.</div><div id="loading" role="status" aria-live="polite"><div><h1>MATAR STAFF</h1><p>جاري فتح دخول العامل…</p><p id="fallback">إذا لم تفتح الصفحة، <a href="#" onclick="location.reload();return false">أعد تحميلها</a>.</p></div></div>
 <a id="attendanceShortcut" href="../attendance/" aria-label="تسجيل حضور العامل بالبصمة والموقع">📍 بصمة الحضور</a>
 <iframe id="core" src="../v16/" title="MATAR STAFF - دخول العامل" loading="eager" allow="clipboard-write"></iframe>
 <script>
@@ -27,6 +28,20 @@ const frame=document.getElementById("core");
 const loading=document.getElementById("loading");
 const fallback=document.getElementById("fallback");
 let modeOpened=false, observer=null, ready=false;
+const guardedDocs=new WeakSet();
+function networkState(){document.getElementById("networkState").classList.toggle("visible",!navigator.onLine);}
+window.addEventListener("online",networkState);window.addEventListener("offline",networkState);networkState();
+function protectOperations(doc){
+ if(guardedDocs.has(doc))return;guardedDocs.add(doc);
+ doc.addEventListener("click",event=>{
+  const btn=event.target.closest?.("button");if(!btn||!["earn","redeem"].includes(btn.id))return;
+  if(!navigator.onLine){event.preventDefault();event.stopImmediatePropagation();alert("الإنترنت مقطوع. ما رح نرسل عملية جديدة. إذا كنت أرسلت عملية قبل الانقطاع راجع سجلّها أولاً.");return;}
+  if(btn.id!=="earn")return;
+  const ref=doc.getElementById("reference"),msg=doc.getElementById("earnMsg");
+  if(!ref||!msg)return;
+  if(!ref.value.trim())ref.value="AUTO-"+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+"-"+Math.random().toString(36).slice(2));
+ },true);
+}
 const normalize=s=>String(s||"").replace(/\s+/g," ").trim();
 const labels={customer:"واجهة الزبون",worker:"واجهة الموظف"};
 const getDoc=()=>{try{return frame.contentDocument}catch(_){return null}};
@@ -42,6 +57,7 @@ function hide(el){
 }
 function filter(){
  const doc=getDoc();if(!doc)return;
+ protectOperations(doc);
  const all=buttons(doc);
  const cust=all.find(x=>isLabel(x,labels.customer));
  const work=all.find(x=>isLabel(x,labels.worker));
