@@ -8,7 +8,7 @@ main{max-width:520px;margin:22px auto 70px;background:#10264c;border:1px solid #
 <main>
 <h1>MATAR <span>ATTENDANCE</span></h1>
 <div class="hero" aria-hidden="true">🔐 📍</div>
-<p style="text-align:center">تسجيل الحضور عن طريق حماية التلفون وموقع المحطة. لا يُخزَّن شكل بصمتك. المتابعة بتشتغل أثناء دوامك لما تفعلها وبتوقف لما تنهيها.</p>
+<p style="text-align:center">أكّد حضورك بالمحطة باستخدام قفل جهازك والموقع.</p><p id="status" class="status" role="status" aria-live="polite">عم نجهّز نظام الحضور…</p>
 <section id="setup">
 <h2>تسجيل جهازك أول مرة</h2>
 <p class="small">استخدم اسمك وPIN العمل الحالي لتسجيل جهازك. بعد التسجيل، الإدارة لازم توافق على الجهاز قبل اعتماد الحضور.</p>
@@ -18,11 +18,10 @@ main{max-width:520px;margin:22px auto 70px;background:#10264c;border:1px solid #
 </section>
 <section id="punch" class="hidden">
 <h2>أهلاً <span id="displayName"></span></h2>
-<p>بعد تأكيد الحضور بالبصمة، بتبدأ متابعة محيط المحطة خلال الدوام طالما هالصفحة مفتوحة. ما بتشتغل المتابعة بشكل مضمون بعد قفل الشاشة أو إغلاق المتصفح.</p>
-<button id="checkinButton" type="button" style="padding:24px 14px;font-size:1.35rem">📍 أنا موجود بالمحطة</button><button id="testGps" class="secondary" type="button">فحص GPS فقط (من دون تسجيل حضور)</button><p id="gpsResult" class="small" role="status"></p>
-<div id="livePanel" class="hidden" style="margin:14px 0;padding:14px;background:#081d41;border:1px solid #5975a8;border-radius:13px"><strong>📍 متابعة الموقع خلال الدوام</strong><p class="small">البرنامج بيفحص GPS كل دقيقة تقريباً طالما الصفحة مفتوحة. فيك توقف المتابعة. ما بيخزّن خطّ سيرك.</p><p id="liveStatus" role="status" style="color:#d5e2ff">المتابعة غير مفعّلة</p><button id="resumeLive" class="secondary" type="button">استئناف المتابعة بالبصمة</button><button id="pairAndroid" class="secondary hidden" type="button">📱 تشغيل المتابعة على تطبيق MATAR STAFF</button><div id="androidPairResult" class="hidden" style="padding:12px;background:#152f5a;border-radius:11px"><p>اضغط فتح التطبيق خلال دقيقتين، ثم أكّد بدء المتابعة. ما في داعي تنسخ رمز الربط.</p><button id="openAndroidApp" type="button">فتح تطبيق MATAR STAFF مباشرةً</button><details><summary>الربط اليدوي للنسخة القديمة (اختياري)</summary><p class="small">رمز مؤقت لمرة واحدة، لا ترسله لأي شخص.</p><code id="androidPairCode" style="direction:ltr;display:block;overflow-wrap:anywhere;font-weight:900;letter-spacing:1px;font-size:16px"></code><button id="copyAndroidPair" type="button">نسخ رمز الربط</button></details></div><button id="stopLive" class="secondary hidden" type="button">إنهاء متابعة الموقع</button></div><button id="switchButton" class="secondary" type="button">تغيير العامل على هالجهاز</button>
+<p>اضغط الزر وأكّد هويتك وموقعك.</p>
+<button id="checkinButton" type="button" style="padding:24px 14px;font-size:1.35rem">📍 أنا موجود بالمحطة</button>
+<div id="livePanel" class="hidden" style="margin:14px 0;padding:14px;background:#081d41;border:1px solid #5975a8;border-radius:13px"><strong>📍 متابعة الموقع خلال الدوام</strong><p class="small">البرنامج بيفحص GPS كل دقيقة تقريباً طالما الصفحة مفتوحة. فيك توقف المتابعة. ما بيخزّن خطّ سيرك.</p><p id="liveStatus" role="status" style="color:#d5e2ff">المتابعة غير مفعّلة</p><button id="resumeLive" class="secondary" type="button">استئناف المتابعة بالبصمة</button><button id="pairAndroid" class="secondary hidden" type="button">📱 تشغيل المتابعة على تطبيق MATAR STAFF</button><div id="androidPairResult" class="hidden" style="padding:12px;background:#152f5a;border-radius:11px"><p>اضغط فتح التطبيق خلال دقيقتين، ثم أكّد بدء المتابعة. ما في داعي تنسخ رمز الربط.</p><button id="openAndroidApp" type="button">فتح تطبيق MATAR STAFF مباشرةً</button><details><summary>الربط اليدوي للنسخة القديمة (اختياري)</summary><p class="small">رمز مؤقت لمرة واحدة، لا ترسله لأي شخص.</p><code id="androidPairCode" style="direction:ltr;display:block;overflow-wrap:anywhere;font-weight:900;letter-spacing:1px;font-size:16px"></code><button id="copyAndroidPair" type="button">نسخ رمز الربط</button></details></div><button id="stopLive" class="secondary hidden" type="button">إنهاء متابعة الموقع</button></div><details style="margin-top:18px"><summary style="cursor:pointer;padding:12px;font-weight:700">فحص الموقع وإعدادات الجهاز</summary><button id="testGps" class="secondary" type="button">فحص GPS فقط (من دون تسجيل حضور)</button><p id="gpsResult" class="small" role="status"></p><button id="switchButton" class="secondary" type="button">تغيير العامل على هالجهاز</button><p class="small">البصمة ممكن تظهر كوجه أو رمز قفل. لا نحتفظ بصورة البصمة. متابعة الموقع بالمتصفح تعمل طالما الصفحة مفتوحة ولا يُضمن استمرارها عند قفل الشاشة.</p></details>
 </section>
-<p id="status" class="status" role="status" aria-live="polite">عم نجهّز نظام الحضور…</p>
 <p class="small">البصمة ممكن تظهر كوجه أو رمز قفل حسب نوع التلفون. الموقع لازم يكون شغّال وبدقّة كافية، ومسموح ضمن حدود محطتك فقط. إذا في مشكلة، راجع الإدارة.</p>
 <div class="foot"><a href="../worker/">الرجوع لواجهة العامل</a></div>
 </main>
@@ -94,13 +93,15 @@ function setTrackingToken(token){
 }
 async function heartbeat(){
  if(!liveToken||liveBusy||document.visibilityState!=='visible')return;
- liveBusy=true;
+ liveBusy=true;const token=liveToken;
  try{
   const loc=await locationOnce();
-  const result=await call('live-heartbeat',{tracking_token:liveToken,location:loc});
+  if(liveToken!==token)return;
+  const result=await call('live-heartbeat',{tracking_token:token,location:loc});
+  if(liveToken!==token)return;
   $('liveStatus').textContent=(result.state==='inside'?'🟢 ضمن حدود المحطة':result.state==='outside'?'🔴 خارج محيط المحطة':'🟠 موقع غير محسوم')+
     ' — '+result.distance_m+' متر عن المركز. آخر تأكيد: '+new Date().toLocaleTimeString('ar-LB',{timeZone:'Asia/Beirut'});
- }catch(e){if(e.code==='monitoring_not_active'){setTrackingToken(null);$('liveStatus').textContent='جلسة المتابعة منتهية أو انتقلت للتطبيق. راجع MATAR STAFF إذا كنت ربطته.';}else $('liveStatus').textContent=(e&&e.message?e.message:'فشل تحديث GPS')+'. الإدارة بتشوف انقطاع التحديث إذا ما رجع الاتصال.';}
+ }catch(e){if(liveToken!==token)return;if(e.code==='monitoring_not_active'){setTrackingToken(null);$('liveStatus').textContent='جلسة المتابعة منتهية أو انتقلت للتطبيق. راجع MATAR STAFF إذا كنت ربطته.';}else $('liveStatus').textContent=(e&&e.message?e.message:'فشل تحديث GPS')+'. الإدارة بتشوف انقطاع التحديث إذا ما رجع الاتصال.';}
  finally{liveBusy=false;}
 }
 $('resumeLive').addEventListener('click',async()=>{
@@ -142,8 +143,10 @@ $('copyAndroidPair').addEventListener('click',async()=>{
 $('stopLive').addEventListener('click',async()=>{
  if(!liveToken||!confirm('إنهاء متابعة الموقع؟ الإدارة رح تشوف إن المتابعة توقفت.'))return;
  const token=liveToken;setTrackingToken(null);
+ $('stopLive').disabled=true;
  try{await call('live-stop',{tracking_token:token});status('تم إنهاء متابعة الموقع.');}
- catch(e){status('تعذّر تأكيد الإنهاء على الخادم؛ راجع الإدارة.');}
+ catch(e){status('تم إيقاف المتابعة من هالجهاز، لكن تعذّر تأكيد الإنهاء على الخادم. راجع الإدارة.');}
+ finally{$('stopLive').disabled=false;}
 });
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&liveToken)heartbeat();});
 $('registerForm').addEventListener('submit',async ev=>{
