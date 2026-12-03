@@ -36,8 +36,13 @@ a{color:#d5baff}.footer{text-align:center;margin-top:25px;font-size:.85rem}
 const URL_SUPA='https://zvxotwnwdkywttdjojpx.supabase.co';
 const API_KEY='sb_publishable__-ImiWyhptaElvhhvon7MQ_vffPtuFV';
 const $=id=>document.getElementById(id);
+function latinDigits(raw){return String(raw||'').replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));}
+// Keep the six-digit password and 12-character hex code rules unchanged; accept Arabic keyboard digits before browser validation.
+for(const id of ['password','confirm','code']){
+ const el=$(id);el.addEventListener('input',()=>{const normalized=latinDigits(el.value);const next=id==='code'?normalized.toUpperCase():normalized;if(next!==el.value){const start=el.selectionStart,end=el.selectionEnd;el.value=next;try{el.setSelectionRange(start,end);}catch(_){} }});
+}
 function normalizePhone(raw){
- let n=String(raw||'').replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[^0-9]/g,'');
+ let n=latinDigits(raw).replace(/[^0-9]/g,'');
  if(n.startsWith('00961'))n=n.slice(2);
  if(n.startsWith('961'))n=n.slice(3);
  if(n.startsWith('0'))n=n.slice(1);
@@ -90,8 +95,8 @@ $('resetForm').addEventListener('submit',async event=>{
  event.preventDefault();
  if(!navigator.onLine){$('status').textContent='الإنترنت مقطوع. اتصل بالإنترنت قبل تغيير كلمة السر.';return;}
  const phone=normalizePhone($('phone').value);
- const code=$('code').value.trim().toUpperCase();
- const password=$('password').value,confirmed=$('confirm').value;
+ const code=latinDigits($('code').value).trim().toUpperCase();
+ const password=latinDigits($('password').value),confirmed=latinDigits($('confirm').value);
  if(!phone){$('status').textContent='رقم الهاتف اللبناني غير صحيح.';return}
  if(!/^[A-F0-9]{12}$/.test(code)){$('status').textContent='رمز الاستعادة لازم يكون 12 خانة من A–F والأرقام.';return}
  if(!/^[0-9]{6}$/.test(password)){$('status').textContent='كلمة السر لازم تكون 6 أرقام بالضبط.';return}
