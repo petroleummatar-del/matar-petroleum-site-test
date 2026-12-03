@@ -14,11 +14,11 @@ body{margin:0;background:#081832;color:#fff;font-family:system-ui,Tahoma,Arial,s
 #loading p{color:#d0dafa}
 #fallback{display:none;color:#fff}
 #fallback a{color:#dfcbff}
-#attendanceShortcut{position:fixed;z-index:12;right:12px;bottom:24px;padding:13px 17px;color:#fff;text-decoration:none;background:linear-gradient(115deg,#7a45bc,#356fc0);border:1px solid #bd9ff2;border-radius:999px;font:700 14px system-ui,Tahoma;box-shadow:0 8px 22px #0006}
+#attendanceShortcut{position:fixed;z-index:12;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:10px 13px;color:#fff;text-decoration:none;background:linear-gradient(115deg,#7a45bc,#356fc0);border:1px solid #bd9ff2;border-radius:999px;font:700 14px system-ui,Tahoma;box-shadow:0 8px 22px #0006}
 #networkState{display:none;position:fixed;top:0;left:0;right:0;z-index:30;background:#8a3b36;color:white;padding:10px;text-align:center;font-weight:700}#networkState.visible{display:block}
 </style></head><body>
 <div id="networkState" role="alert">الاتصال بالإنترنت مقطوع — لا تعِد إرسال أي عملية قبل مراجعة سجلّها.</div><div id="loading" role="status" aria-live="polite"><div><h1>MATAR STAFF</h1><p>جاري فتح دخول العامل…</p><p id="fallback">إذا لم تفتح الصفحة، <a href="#" onclick="location.reload();return false">أعد تحميلها</a>.</p></div></div>
-<a id="attendanceShortcut" href="../attendance/" aria-label="تسجيل حضور العامل بالبصمة والموقع">📍 بصمة الحضور</a>
+<a id="attendanceShortcut" href="../attendance/" aria-label="تسجيل حضور العامل بالبصمة والموقع">📍 الحضور</a>
 <iframe id="core" src="../v16/" title="MATAR STAFF - دخول العامل" loading="eager" allow="clipboard-write"></iframe>
 <script>
 (()=>{
@@ -59,9 +59,27 @@ function hide(el){
  el.setAttribute("aria-hidden","true");
  el.tabIndex=-1;
 }
+function simplifyWorker(doc){
+ if(doc.getElementById("matarEasyWorker"))return;
+ const fuel=doc.getElementById("fuelSection"),plate=doc.getElementById("fuelPlate"),ref=doc.getElementById("reference"),earn=doc.getElementById("earn");
+ if(!fuel||!plate||!ref||!earn)return;
+ const p=plate.closest(".field"),r=ref.closest(".field");if(!p||!r)return;
+ const details=doc.createElement("details");details.id="matarEasyWorker";details.style.cssText="margin:10px 0 16px;padding:10px;border:1px solid #667ba4;border-radius:12px";
+ const summary=doc.createElement("summary");summary.textContent="رقم السيارة والفاتورة (اختياري)";summary.style.cssText="cursor:pointer;font-weight:700;padding:6px";
+ details.append(summary);fuel.insertBefore(details,p);details.append(p,r);
+ earn.textContent="تسجيل النقاط";
+ earn.style.minHeight="54px";
+ const quantity=doc.getElementById("quantity");if(quantity)quantity.inputMode="decimal";
+ const msg=doc.getElementById("earnMsg");
+ if(msg){
+  msg.setAttribute("role","status");msg.setAttribute("aria-live","polite");
+  new MutationObserver(()=>{if(/تعذّر|تحقق من سجل|لا تعِد/.test(msg.textContent)&&ref.value)details.open=true;}).observe(msg,{childList:true,subtree:true,characterData:true});
+ }
+}
 function filter(){
  const doc=getDoc();if(!doc)return;
  protectOperations(doc);
+ simplifyWorker(doc);
  const all=buttons(doc);
  const cust=all.find(x=>isLabel(x,labels.customer));
  const work=all.find(x=>isLabel(x,labels.worker));
