@@ -105,7 +105,7 @@
  </div>
  <div class="settings-pane hidden" data-settings-pane="workers"><section class="panel" id="workerManagement"><h2>إدارة العمال — PIN</h2><p class="notice">للمالك فقط. إضافة عامل، تغيير المحطة، إعادة تعيين PIN، وإيقاف أو تفعيل العامل. عند تعديل العامل تُلغى جلسات دخوله السابقة.</p><div class="actions"><button id="workerRefresh">↻ تحديث العمال</button><button class="primary" id="workerAddToggle">+ إضافة عامل</button></div><p id="workerStatus" class="notice"></p><div id="workerEditor" class="hidden approval"><h3 id="workerEditorTitle">إضافة عامل</h3><form id="workerForm"><label>اسم العامل<input id="workerName" maxlength="120" required placeholder="الاسم الكامل"></label><label>المحطة<select id="workerBranch" required><option value="">اختار المحطة</option><option value="5bfce506-5ee3-4656-af6b-0ff8695e678c">المحطة الكبيرة</option><option value="3f1333b4-e147-4144-aff4-fe1122d6d4dc">المحطة الصغيرة</option></select></label><label>رقم PIN (6–8 أرقام)<input id="workerPin" type="password" inputmode="numeric" pattern="[0-9]{6,8}" autocomplete="new-password" placeholder="اتركه فارغاً عند التعديل للإبقاء عليه"></label><label id="workerActiveWrap" class="hidden">حالة العامل<select id="workerActive"><option value="true">نشط</option><option value="false">موقوف</option></select></label><div class="actions"><button class="primary" id="workerSave" type="submit">حفظ العامل</button><button type="button" id="workerCancel">إلغاء</button></div></form></div><div id="workerResults"></div></section></div>
 </section>
-<section class="panel" id="matarApprovals"><h2>طلبات التعبئة المعلّقة</h2><p class="notice">الطلبات المعلّقة لا تضيف نقاطاً قبل موافقتك.</p><button id="refreshApprovals">↻ تحديث الطلبات</button><p id="approvalStatus" class="notice"></p><div id="approvals"></div></section><section class="panel" id="matarMembers"><h2>إدارة الزبائن والنقاط</h2><p class="notice">للمالك فقط · التعديل والإلغاء فعليان ويُسجّلان مع السبب. يمكن للمالك إيقاف الحساب وإعادة تفعيله مع توثيق السبب. لا يوجد حذف نهائي.</p><div class="actions"><input id="memberSearch" placeholder="اسم الزبون أو رقم الهاتف" style="flex:1;min-width:190px"><button id="findMembers">بحث</button></div><p id="manageStatus" class="notice"></p><div id="memberResults"></div><div id="selectedMember" class="hidden"><h3 id="memberTitle"></h3><div class="actions"><button id="suspendMember">إيقاف / إعادة تفعيل الزبون</button><button id="adjustMember">إضافة أو خصم نقاط</button><button id="showMemberEvents">عرض عمليات الزبون</button><button id="resetCustomerPassword" type="button" class="primary">🔐 إعادة تعيين كلمة سر الزبون</button></div></div>
+<section class="panel" id="matarApprovals"><h2>طلبات التعبئة المعلّقة</h2><p class="notice">الطلبات المعلّقة لا تضيف نقاطاً قبل موافقتك.</p><button id="refreshApprovals">↻ تحديث الطلبات</button><p id="approvalStatus" class="notice"></p><div id="approvals"></div></section><section class="panel" id="manualCustomerRequests"><h2>👤 طلبات عضوية MATAR CLUB</h2><p class="notice">تحقّق من ملكية رقم الهاتف قبل الموافقة. لا يحتاج الزبون إلى إرسال كلمة السر للإدارة.</p><button id="manualRefresh" type="button">↻ تحديث طلبات الزبائن</button><p id="manualSignupStatus" role="status"></p><div id="manualSignupRows"></div><h2 style="margin-top:24px">🔐 طلبات استعادة كلمة السر</h2><p class="notice">افتح طلب الزبون، تحقّق من هويته، أصدر رمزاً مؤقتاً وأرسله يدوياً عبر واتساب. أغلق الطلب بعد الإرسال.</p><p id="manualResetStatus" role="status"></p><div id="manualResetRows"></div></section><section class="panel" id="matarMembers"><h2>إدارة الزبائن والنقاط</h2><p class="notice">للمالك فقط · التعديل والإلغاء فعليان ويُسجّلان مع السبب. يمكن للمالك إيقاف الحساب وإعادة تفعيله مع توثيق السبب. لا يوجد حذف نهائي.</p><div class="actions"><input id="memberSearch" placeholder="اسم الزبون أو رقم الهاتف" style="flex:1;min-width:190px"><button id="findMembers">بحث</button></div><p id="manageStatus" class="notice"></p><div id="memberResults"></div><div id="selectedMember" class="hidden"><h3 id="memberTitle"></h3><div class="actions"><button id="suspendMember">إيقاف / إعادة تفعيل الزبون</button><button id="adjustMember">إضافة أو خصم نقاط</button><button id="showMemberEvents">عرض عمليات الزبون</button><button id="resetCustomerPassword" type="button" class="primary">🔐 إعادة تعيين كلمة سر الزبون</button></div></div>
 <div class="mcp-form hidden" id="mcpResetPasswordBox">
 <h3>🔐 إصدار رمز لاستعادة كلمة سر الزبون</h3>
 <p id="mcpResetMemberInfo" class="notice"></p>
@@ -158,7 +158,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const num=v=>Number(v||0).toLocaleString('en-US',{maximumFractionDigits:2});
 const metrics=[['الزبائن النشطون','active_members'],['زبائن جدد اليوم','new_members_today'],['عمليات الوقود اليوم','fuel_transactions_today'],['ليترات الوقود اليوم','fuel_liters_today'],['النقاط المكتسبة اليوم','points_earned_today'],['النقاط المكتسبة إجمالاً','points_earned_total'],['النقاط المستبدلة إجمالاً','points_redeemed_total'],['رصيد النقاط الإجمالي','points_balance_total'],['طلبات موافقة معلّقة','pending_approvals']];
 function view(yes){owner=yes;$('loginPanel').classList.toggle('hidden',yes);$('dashboard').classList.toggle('hidden',!yes);$('logout').classList.toggle('hidden',!yes);$('settingsToggle').classList.toggle('hidden',!yes);if(!yes){clearCustomerPasswordReset();$('systemSettingsPanel').classList.add('hidden');$('settingsToggle').setAttribute('aria-expanded','false');$('settingsToggle').textContent='⚙️ إعدادات النظام';}}
-async function verify(){const {data:{session}}=await client.auth.getSession();if(!session){view(false);return}const {data,error}=await client.rpc('matar_owner_dashboard');if(error){view(false);$('loginStatus').textContent='تعذّر فتح لوحة المالك: '+error.message;return}view(true);render(data);await loadApprovals();await Promise.all([findMembers(),loadEvents(),loadAudit(),loadWorkers()])}
+async function verify(){const {data:{session}}=await client.auth.getSession();if(!session){view(false);return}const {data,error}=await client.rpc('matar_owner_dashboard');if(error){view(false);$('loginStatus').textContent='تعذّر فتح لوحة المالك: '+error.message;return}view(true);render(data);await loadApprovals();await loadManualRequests();await Promise.all([findMembers(),loadEvents(),loadAudit(),loadWorkers()])}
 function render(data){if(!data||!Array.isArray(data.branches)){throw Error('البيانات غير مكتملة')}snapshot=data;$('cards').innerHTML=metrics.map(([label,key])=>`<div class="metric"><small>${esc(label)}</small><strong>${num(data[key])}</strong></div>`).join('');$('branches').innerHTML='<table><thead><tr><th>المحطة</th><th>عمليات اليوم</th><th>ليترات الوقود اليوم</th><th>نقاط اليوم</th><th>النقاط الإجمالية</th></tr></thead><tbody>'+data.branches.map(b=>`<tr><td>${esc(b.name)}</td><td>${num(b.transactions_today)}</td><td>${num(b.fuel_liters_today)}</td><td>${num(b.points_today)}</td><td>${num(b.points_total)}</td></tr>`).join('')+'</tbody></table>';$('status').textContent='آخر تحديث: '+new Date().toLocaleString('ar-LB',{timeZone:'Asia/Beirut'})}
 async function refresh(){if(!owner)return;$('status').textContent='جاري تحديث البيانات…';const {data,error}=await client.rpc('matar_owner_dashboard');if(error){$('status').textContent='خطأ: '+error.message;return}try{render(data)}catch(e){$('status').textContent=e.message}}
 async function loadApprovals(){if(!owner)return;$('approvalStatus').textContent='جاري تحميل الطلبات…';const {data,error}=await client.rpc('matar_owner_pending_refuels');if(error){$('approvalStatus').textContent='خطأ: '+error.message;return}const rows=Array.isArray(data)?data:[];$('approvalStatus').textContent=rows.length?`عدد الطلبات: ${rows.length}`:'ما في طلبات معلّقة.';$('approvals').innerHTML=rows.map(r=>`<article class="approval"><strong>${esc(r.customer_name)} · ${esc(r.customer_phone)}</strong><p>${esc(r.service_code)} · ${num(r.quantity)} ليتر · ${esc(r.reference_code)}</p><p>سبب المراجعة: ${esc(r.reason)} · نقاط متوقعة: ${num(r.potential_points)}</p><p>رقم اللوحة: ${esc(r.license_plate||'—')}</p><div class="actions"><button class="primary" data-action="approve" data-id="${esc(r.approval_id)}">موافقة</button><button data-action="reject" data-id="${esc(r.approval_id)}">رفض</button></div></article>`).join('')}
@@ -301,7 +301,7 @@ $('loginForm').addEventListener('submit',async e=>{
     await verify();
   }catch(err){$('loginStatus').textContent='تعذّر الاتصال: '+(err?.message||String(err));}
 });
-$('logout').onclick=async()=>{await client.auth.signOut();snapshot=null;view(false)};$('refresh').onclick=async()=>{await Promise.all([refresh(),loadApprovals()])};$('refreshApprovals').onclick=loadApprovals;
+$('logout').onclick=async()=>{await client.auth.signOut();snapshot=null;view(false)};$('refresh').onclick=async()=>{await Promise.all([refresh(),loadApprovals(),loadManualRequests()])};$('refreshApprovals').onclick=loadApprovals;
 $('export').onclick=()=>{if(!owner||!snapshot)return;const lines=[['metric','value'],...metrics.map(([label,key])=>[label,snapshot[key]]),[],['branch','transactions_today','fuel_liters_today','points_today','points_total'],...snapshot.branches.map(b=>[b.name,b.transactions_today,b.fuel_liters_today,b.points_today,b.points_total])];const csv='\ufeff'+lines.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download='MATAR_CONTROL_'+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
 async function startMatarControl(){
   try {
@@ -548,4 +548,54 @@ $('mcpResetCopy').onclick=async()=>{
  try{await navigator.clipboard.writeText(mcpResetSecret);$('mcpResetStatus').textContent='تم نسخ الرمز. أعطه للزبون بعد التحقق من هويته.'}
  catch(_){$('mcpResetStatus').textContent='تعذّر النسخ تلقائياً. انسخ الرمز المعروض يدوياً.'}
 };
+
+async function loadManualRequests(){
+ if(!owner)return;
+ const groups=[['matar_owner_pending_customer_signups','manualSignupStatus','manualSignupRows',true],['matar_owner_pending_manual_resets','manualResetStatus','manualResetRows',false]];
+ await Promise.all(groups.map(async ([rpc,status,rows,isSignup])=>{
+  $(status).textContent='جاري تحميل الطلبات…';$(rows).replaceChildren();
+  const {data,error}=await client.rpc(rpc);
+  if(!owner)return;
+  if(error){$(status).textContent='تعذّر تحميل الطلبات. حاول مجدداً.';return}
+  const items=Array.isArray(data)?data:[];
+  $(status).textContent=items.length?'طلبات معلّقة: '+items.length:'ما في طلبات معلّقة.';
+  for(const item of items){
+   const row=document.createElement('article');row.className='approval';
+   const info=document.createElement('strong');info.textContent=item.name+' · '+item.phone;
+   const time=document.createElement('p');time.textContent=new Date(item.created_at||item.requested_at).toLocaleString('ar-LB');
+   const actions=document.createElement('div');actions.className='actions';row.append(info,time,actions);
+   function add(label,handler){const btn=document.createElement('button');btn.type='button';btn.textContent=label;btn.onclick=async()=>{btn.disabled=true;try{await handler()}catch(e){$(status).textContent=e.message||'تعذّر تنفيذ الطلب.'}finally{btn.disabled=false}};actions.append(btn);}
+   if(isSignup){
+    add('موافقة بعد التحقق',async()=>{
+     if(!confirm('هل تحقّقت من ملكية الرقم '+item.phone+' قبل ربط حساب الزبون؟'))return;
+     const {data,error}=await client.rpc('matar_owner_approve_customer_signup',{p_request_id:item.id});
+     if(error||data?.ok!==true)throw Error('تعذّرت الموافقة. راجع حالة العضو.');
+     await loadManualRequests();await findMembers();$(status).textContent='تمت الموافقة على '+item.name;
+    });
+    add('رفض الطلب',async()=>{
+     if(!confirm('رفض طلب '+item.name+'؟ لن يتم حذف رصيده أو عملياته.'))return;
+     const {data,error}=await client.rpc('matar_owner_reject_customer_signup',{p_request_id:item.id});
+     if(error||data!==true)throw Error('تعذّر رفض الطلب.');
+     await loadManualRequests();$(status).textContent='تم رفض الطلب.';
+    });
+   }else{
+    add('فتح حساب الزبون وإصدار رمز',async()=>{
+     $('memberSearch').value=item.phone;await findMembers();
+     const found=(window.ownerMemberRows||[]).find(m=>m.member_id===item.id);
+     if(!found)throw Error('تعذّر العثور على العضو. ابحث عنه يدوياً.');
+     const button=Array.from($('memberResults').querySelectorAll('[data-member]')).find(b=>b.dataset.member===String(item.id));
+     if(!button)throw Error('تعذّر اختيار العضو.');button.click();$('resetCustomerPassword').click();
+    });
+    add('إغلاق الطلب بعد الإرسال',async()=>{
+     if(!confirm('هل انتهيت من معالجة الطلب يدوياً؟'))return;
+     const {data,error}=await client.rpc('matar_owner_close_manual_reset',{p_member_id:item.id});
+     if(error||data!==true)throw Error('تعذّر إغلاق الطلب.');
+     await loadManualRequests();$(status).textContent='تم إغلاق الطلب.';
+    });
+   }
+   $(rows).append(row);
+  }
+ }));
+}
+$('manualRefresh').onclick=loadManualRequests;
 </script></body></html>
