@@ -1,0 +1,118 @@
+name: Build MATAR CLUB Android previews
+on:
+  push:
+    branches: [matar-club-android]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - role: customer
+            suffix: customer
+            label: MATAR CLUB
+            icon: CLUB
+          - role: dashboard
+            suffix: control
+            label: MATAR CONTROL
+            icon: CONTROL
+          - role: worker
+            suffix: staff
+            label: MATAR CLUB STAFF
+            icon: STAFF
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Prepare Android source
+        env:
+          ROLE: ${{ matrix.role }}
+          SUFFIX: ${{ matrix.suffix }}
+          LABEL: ${{ matrix.label }}
+          ICON: ${{ matrix.icon }}
+        run: |
+          mkdir -p android-preview/app/src/main/java/lb/matar/club android-preview/app/src/main/res/values android-preview/app/src/main/res/drawable
+          cd android-preview
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+          rootProject.name = 'MatarClub'
+          include ':app'
+          EOF
+          cat > app/build.gradle <<EOF
+          plugins { id 'com.android.application' version '8.7.3' }
+          android {
+             namespace 'lb.matar.club'
+             compileSdk 35
+             defaultConfig { applicationId 'lb.matar.club.$SUFFIX'; minSdk 26; targetSdk 34; versionCode 1; versionName '1.0-preview' }
+          }
+          EOF
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+           <uses-permission android:name="android.permission.INTERNET"/>
+           <application android:label="@string/app_name" android:icon="@drawable/icon" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:usesCleartextTraffic="false" android:allowBackup="false">
+            <activity android:name=".MainActivity" android:exported="true">
+             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+            </activity>
+           </application>
+          </manifest>
+          EOF
+          printf '<resources><string name="app_name">%s</string><string name="role">%s</string></resources>' "$LABEL" "$ROLE" > app/src/main/res/values/strings.xml
+          cat > app/src/main/java/lb/matar/club/MainActivity.java <<'EOF'
+          package lb.matar.club;
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.webkit.*;
+          import android.widget.*;
+          import android.view.ViewGroup;
+          public class MainActivity extends Activity {
+           WebView web;
+           static final String HOST="qr.matarpetroleumlb.com";
+           @Override public void onCreate(Bundle state) {
+            super.onCreate(state);
+            web=new WebView(this); setContentView(web);
+            web.getSettings().setJavaScriptEnabled(true);
+            web.getSettings().setDomStorageEnabled(true);
+            web.getSettings().setAllowFileAccess(false);
+            web.getSettings().setAllowContentAccess(false);
+            web.getSettings().setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+            CookieManager.getInstance().setAcceptCookie(true);
+            web.setWebViewClient(new WebViewClient(){
+             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest req){
+              Uri u=req.getUrl(); String h=u.getHost();
+              if("https".equals(u.getScheme()) && HOST.equals(h)) return false;
+              if(req.isForMainFrame() && ("https".equals(u.getScheme()) || "whatsapp".equals(u.getScheme()) || "tel".equals(u.getScheme()))) {
+                try {startActivity(new Intent(Intent.ACTION_VIEW,u));} catch(Exception e){Toast.makeText(MainActivity.this,"Cannot open link",Toast.LENGTH_SHORT).show();}
+              }
+              return true;
+             }
+            });
+            if(state==null || web.restoreState(state)==null) web.loadUrl("https://"+HOST+"/club/"+getString(R.string.role)+"/");
+           }
+           @Override protected void onSaveInstanceState(Bundle out){web.saveState(out);super.onSaveInstanceState(out);}
+           @Override public void onBackPressed(){if(web.canGoBack())web.goBack();else super.onBackPressed();}
+          }
+          EOF
+          python -m pip install cairosvg
+          sed "s/>CLUB</>$ICON</g" ../club/install/icons/club.svg > icon.svg
+          cairosvg icon.svg -o app/src/main/res/drawable/icon.png
+      - name: Build preview APK
+        run: |
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          cd android-preview
+          gradle --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../MATAR-${{ matrix.suffix }}-preview.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MATAR-${{ matrix.suffix }}-preview
+          path: MATAR-${{ matrix.suffix }}-preview.apk
