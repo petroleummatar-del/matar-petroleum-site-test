@@ -2,5 +2,7 @@
 const endpoint='https://zvxotwnwdkywttdjojpx.supabase.co/functions/v1/matar-customer-signup';
 const key='sb_publishable__-ImiWyhptaElvhhvon7MQ_vffPtuFV';
 const el=id=>document.getElementById(id);
+const latin=s=>String(s||'').replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+for(const id of ['phone','pin','confirm'])el(id).addEventListener('input',()=>{el(id).value=latin(el(id).value)});
 el('form').addEventListener('submit',async ev=>{ev.preventDefault();const name=el('name').value.trim(),phone=el('phone').value,pin=el('pin').value,confirm=el('confirm').value;if(pin!==confirm){el('msg').textContent='الرمزين السريين مش متطابقين.';return}if(!/^\d{6}$/.test(pin)){el('msg').textContent='الرمز لازم يكون 6 أرقام.';return}el('send').disabled=true;el('msg').textContent='عم نرسل طلبك…';try{const r=await fetch(endpoint,{method:'POST',headers:{'content-type':'application/json','apikey':key,'authorization':'Bearer '+key},body:JSON.stringify({name,phone,password:pin})});const data=await r.json();if(data.ok){el('form').hidden=true;el('msg').textContent='تم إرسال طلب عضويتك! بانتظار موافقة الإدارة. بعد الموافقة فيك تفوت على حسابك من صفحة النادي.';}else if(r.status===429){el('msg').textContent='محاولات كثيرة. جرّب بعدين.';}else{el('msg').textContent='تعذّر التسجيل. تأكد من الرقم أو راجع إدارة المحطة إذا الرقم مسجّل مسبقاً.'}}catch{el('msg').textContent='تعذّر الاتصال. جرّب لاحقاً.'}finally{el('send').disabled=false}});
 </script></body></html>
